@@ -32,7 +32,7 @@ advancing** (`AskUserQuestion`). Only the human advances — same gate as
 | Stage | Do | Then |
 |---|---|---|
 | **A — Bootstrap** | Detect repo state; init/connect/push only what's missing | approval |
-| **B — Classify & propose** | Archetype + gate set + maturity level (dispatch the read-only role in `templates/pipeline-architect.md`) | approval |
+| **B — Classify & propose** | Archetype + gate set + maturity level (dispatch the read-only `pipeline-architect` agent) | approval |
 | **C — Commit the pipeline** | Tailor `templates/ci.yml`, write `pipeline.md` from `templates/pipeline.md`, commit (scan first — `secret-safe-commits`), push | approval |
 | **D — Branch protection** | Require PR + green `gates` check on `main` | approval |
 | **E — First green run** | Watch the run, fix red with the user, mark the level active in `pipeline.md` | final report |
