@@ -1,0 +1,17 @@
+{
+  "description": "Step-wise methodology: restore project state at session start and flag setup gaps (context-meter not configured, no git remote). Read-only; suggests, never writes. The command probes python3/python/py because interpreter naming differs across platforms, and exits 0 silently if none is found — a missing interpreter must not produce a notice on every session start.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'for p in python3 python py; do command -v \"$p\" >/dev/null 2>&1 && exec \"$p\" \"${CLAUDE_PLUGIN_ROOT}/hooks/session_start.py\"; done; exit 0'",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
