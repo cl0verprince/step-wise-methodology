@@ -65,6 +65,63 @@ do anyway. You cannot switch your own model: recommend it with its *why* and
 the user runs `/model`. The human approves every dispatch plan, same gate as
 everything else.
 
+## Role casting — free-roaming agents, not just executors
+Not every role executes a procedure. A **free-roaming role** brings a
+discipline's judgment to an open question — product manager, economist, data
+scientist, game designer, 3D modeller, exploratory QA. Casting one is a
+different job from picking its tier.
+
+**Their tier is already decided by the brief test — they fail it by
+construction.** You cannot write command-checkable criteria for "work out
+whether this is worth building", so there is no brief to downshift onto:
+free-roaming roles run at **frontier tier**. That is the rule applying, not an
+exception to it. Note the discipline doesn't fix the tier — the *assignment*
+does: an **automatic** QA role running a suite is Fast, an **exploratory** QA
+role hunting edge cases is Frontier. One discipline can span tiers; when it
+does, make it two roles or state the tier per dispatch.
+
+> **The casting test.** A role is cast when its definition changes what the
+> agent **looks at** and **produces** — not how it sounds. Delete the persona
+> line: if the output would be materially the same, it was never casting.
+> *"You are a world-class product manager with 20 years of experience"* is a
+> costume; it moves tone and nothing else.
+
+A cast role names four things:
+- **Lens** — what it notices that a generalist misses (an economist sees incentives and second-order effects; exploratory QA sees boundary conditions and state transitions; a game designer sees the moment-to-moment loop).
+- **Artifact** — what it returns, in a shape the dispatcher can act on.
+- **Standards** — its discipline's own rigor, stated (a data scientist states assumptions and confidence; a PM states the user problem before any solution).
+- **Boundary** — what it must not do (a PM role doesn't write the code; a QA role doesn't fix the bug it found).
+
+**Its output is advisory and cannot clear a gate.** `uat-runner` returns
+PASS/FAIL a human can re-check against criteria; an economist returns judgment
+nobody can re-run. That makes a well-cast persona's confident wrong answer the
+most persuasive failure mode in this whole skill — the human still decides.
+
+### The decision trail (frontier roles owe one; fast roles don't)
+The obligation is the **mirror of the brief test**: the further an assignment
+sits from a written brief, the more of its reasoning must be written down after.
+
+- **Fast, bounded roles** — their decisions are the brief's, already recorded before the dispatch. Nothing to log; that's what made them downshiftable.
+- **Frontier, free-roaming roles** — the judgment *is* the deliverable. Unlogged, the dispatch returns a conclusion with no traceable why, and the next dispatch re-litigates it from zero.
+
+So a free-roaming role's report ends with:
+- **Decisions** — each as *decision · why · what it ruled out*. The ruled-out half is what stops the next dispatch relitigating.
+- **Open threads** — what it could not settle, and what would settle it.
+- **Next action** — the single concrete next move if this role is resumed.
+
+Those last two **are the agent's handoff.** A long-running role that runs out
+of room doesn't need a new artifact — it returns this report, and a fresh
+dispatch of the same role resumes from it (`session-handoff`'s shape, scaled
+to one agent).
+
+**The dispatcher folds the durable ones into `decisions.json`** — the project's
+existing why-log — tagging each with `by: <role-name>`. The human's own
+decisions are `by: "human"` (or untagged, as every pre-existing entry is). Keep
+them distinguishable, because their authority differs: **a human decision is
+binding until the human changes it; an agent decision is provisional and never
+overrides one.** Curate — fold in what a future session would be worse off not
+knowing, not every judgment call the agent narrates.
+
 ## Discipline
 - **Fan out only independent slices.** Anything with a real dependency stays sequential.
 - **Name the casting in the dispatch plan.** Every subagent / workflow dispatch states its **tier, effort, and the brief it executes** in the plan the human approves — cost posture is visible before it's spent, not after.
@@ -76,3 +133,6 @@ everything else.
 - A fast dispatch whose brief doesn't name the docs it must keep in sync
 - Recommending a tier without its *why*, or a uniform fleet chosen by habit
 - A recurring role added to `.claude/agents/` without a row in the cast index
+- A role definition that only asserts expertise ("you are a world-class X") — costume, not casting
+- A free-roaming role returning conclusions with no decisions, no ruled-out alternatives, and nothing to resume from
+- An agent decision logged as if it were the human's — provisional judgment must not read as binding

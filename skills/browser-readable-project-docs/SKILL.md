@@ -16,7 +16,8 @@ Two offline, self-contained HTML pages let a human **double-click and read** the
 1. **At step 0** (already copied? skip — never overwrite a project's copy), copy the bundled `scripts/render_docs.py` into the project (e.g. `scripts/`), and create two data files:
    ```json
    // decisions.json
-   [{"date": "2026-07-07", "decision": "...", "rationale": "..."}]
+   [{"date": "2026-07-07", "decision": "...", "rationale": "...",
+     "by": "human", "alternatives": "what was ruled out"}]
    // workflow.json
    {"steps": [{"name": "step0_setup", "status": "done"},
               {"name": "step1_cli",   "status": "in_progress"}]}
@@ -24,6 +25,16 @@ Two offline, self-contained HTML pages let a human **double-click and read** the
    `status` is `done` | `in_progress` | `awaiting_approval` | `pending`
    (`awaiting_approval` = built, UAT green, stopped at the human gate).
    Convert relative dates ("today") to absolute.
+
+   **`decisions.json` holds two kinds of decision, and they don't carry the
+   same authority.** `by` names the decider: `"human"` (or absent — every
+   pre-`by` entry is the human's) is **binding until the human changes it**;
+   any other value is an agent role's **provisional** judgment, made inside the
+   latitude it was given, and never overrides a human entry. `alternatives`
+   records what was ruled out — the field that stops a later session
+   relitigating settled ground. Both are optional; the page marks them when
+   present. Which agent decisions are worth folding in is the dispatcher's
+   call — see `agentic-step-execution` → *The decision trail*.
 
    `workflow.json` is the project's **canonical step status** — the one
    answer to "where are we?". Other skills (`stepwise-delivery`,

@@ -13,7 +13,9 @@ Usage:
   python render_docs.py [--decisions decisions.json] [--workflow workflow.json]
                         [--out-dir .]
 
-decisions.json:  [{"date": "2026-07-07", "decision": "...", "rationale": "..."}]
+decisions.json:  [{"date": "2026-07-07", "decision": "...", "rationale": "...",
+                   "by": "human" | "<agent-role>",   # optional; absent = human
+                   "alternatives": "what was ruled out"}]  # optional
 workflow.json :  {"steps": [{"name": "step0_setup", "status": "done"}, ...]}
                  status: done | in_progress | awaiting_approval | pending
 """
@@ -49,7 +51,17 @@ _CARD_CSS = """
   .decision { font-weight: 600; margin: 0 0 .35rem; }
   .rationale { margin: 0; }
   .rationale::before { content: "Why: "; font-weight: 600; opacity: .8; }
+  .ruled-out { margin: .35rem 0 0; opacity: .85; }
+  .ruled-out::before { content: "Ruled out: "; font-weight: 600; opacity: .8; }
   .date { float: right; font-size: .8rem; opacity: .6; }
+  .by { display: inline-block; margin: .5rem 0 0; padding: .1rem .5rem;
+        border-radius: 999px; font-size: .75rem; border: 1px solid #d0d7de; }
+  .by-human { background: #dafbe1; border-color: #2da44e; }
+  .by-agent { background: #fff8c5; border-color: #d4a72c; }
+  @media (prefers-color-scheme: dark) {
+    .by-human { background: #12261e !important; }
+    .by-agent { background: #2d2611 !important; }
+  }
 """
 
 
@@ -65,17 +77,40 @@ def _page(title: str, body: str, extra_css: str = "") -> str:
 
 
 def render_reflection(decisions: list) -> str:
-    """One card per decision: what was decided + why."""
+    """One card per decision: what was decided, why, what it ruled out, and by whom.
+
+    `by` separates the two kinds of decision the log holds. A human decision is
+    binding until the human changes it; an agent's is provisional judgment made
+    inside the latitude it was given. Flattening them means a later session
+    can't tell what it is allowed to revisit. Absent `by` reads as the human's
+    — that is what every pre-`by` entry was.
+    """
     cards = []
     for d in decisions:
         date = html.escape(str(d.get("date", "")))
         decision = html.escape(str(d.get("decision", "")))
         rationale = html.escape(str(d.get("rationale", "")))
+        alternatives = html.escape(str(d.get("alternatives", "")))
+        by = str(d.get("by", "")).strip()
+
         date_html = f'<span class="date">{date}</span>' if date else ""
+        ruled_out_html = (
+            f'<p class="ruled-out">{alternatives}</p>' if alternatives else ""
+        )
+        if not by:
+            by_html = ""
+        elif by.lower() == "human":
+            by_html = '<p class="by by-human">human — binding</p>'
+        else:
+            by_html = (
+                f'<p class="by by-agent">{html.escape(by)} — provisional</p>'
+            )
+
         cards.append(
             f'<div class="card">{date_html}'
             f'<p class="decision">{decision}</p>'
-            f'<p class="rationale">{rationale}</p></div>'
+            f'<p class="rationale">{rationale}</p>'
+            f"{ruled_out_html}{by_html}</div>"
         )
     body = "\n".join(cards) if cards else "<p>No decisions logged yet.</p>"
     return _page("Reflection — decision log", body, _CARD_CSS)

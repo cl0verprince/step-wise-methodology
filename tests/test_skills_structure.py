@@ -89,6 +89,41 @@ def test_model_fit_rubric_is_complete():
     assert "craftsmanship-bar" in rubric, "rubric missing the doc-sync rule"
 
 
+def test_role_casting_is_documented():
+    """The rubric covers free-roaming roles, not only mechanical executors.
+
+    Without this the skill reads as extraction-only and nothing says whether a
+    persona role is well-cast or just wearing a costume.
+    """
+    skill = (REPO / "skills/agentic-step-execution/SKILL.md").read_text("utf-8")
+    assert "## Role casting" in skill, "role-casting section missing"
+    assert "casting test" in skill.lower(), "no casting test"
+    for pillar in ("Lens", "Artifact", "Standards", "Boundary"):
+        assert f"**{pillar}**" in skill, f"casting test missing the {pillar} pillar"
+    # Free-roaming roles must resolve to frontier *via* the brief test.
+    assert "free-roaming" in skill.lower()
+    assert "advisory" in skill.lower(), "missing the cannot-clear-a-gate rule"
+
+
+def test_decision_trail_is_documented():
+    """Frontier roles owe a decision trail; the two deciders stay distinguishable."""
+    skill = (REPO / "skills/agentic-step-execution/SKILL.md").read_text("utf-8")
+    assert "decision trail" in skill.lower(), "decision-trail section missing"
+    assert "decisions.json" in skill, "trail not wired to the project why-log"
+    assert "provisional" in skill and "binding" in skill, (
+        "agent vs human decision authority not stated"
+    )
+    # The renderer must actually support what the skill promises.
+    renderer = (
+        REPO / "skills/browser-readable-project-docs/scripts/render_docs.py"
+    ).read_text("utf-8")
+    assert '"by"' in renderer and '"alternatives"' in renderer, (
+        "render_docs.py does not read the fields the rubric tells agents to write"
+    )
+    docs_skill = (REPO / "skills/browser-readable-project-docs/SKILL.md").read_text("utf-8")
+    assert '"by"' in docs_skill, "decisions.json schema owner does not document `by`"
+
+
 def test_model_rubric_has_one_home():
     """stepwise-delivery points at the rubric; it must not restate it."""
     delivery = (REPO / "skills/stepwise-delivery/SKILL.md").read_text("utf-8")
