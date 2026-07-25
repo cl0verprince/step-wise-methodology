@@ -80,13 +80,19 @@ does: an **automatic** QA role running a suite is Fast, an **exploratory** QA
 role hunting edge cases is Frontier. One discipline can span tiers; when it
 does, make it two roles or state the tier per dispatch.
 
-> **The casting test.** A role is cast when its definition changes what the
-> agent **looks at** and **produces** — not how it sounds. Delete the persona
-> line: if the output would be materially the same, it was never casting.
-> *"You are a world-class product manager with 20 years of experience"* is a
-> costume; it moves tone and nothing else.
+**Name the persona — it earns its keep.** "Economist", "exploratory QA",
+"game designer" is real compression: the role noun carries a bundle of priors
+(what that discipline treats as evidence, its characteristic concerns, its
+vocabulary) that would take paragraphs to spell out, and it's what makes a cast
+list legible at a glance. Keep it. It just can't carry the *whole* definition.
 
-A cast role names four things:
+> **The casting test.** Cash the persona out — name what it makes the agent
+> **look at** and **produce**. If you can't, the persona hasn't started working
+> yet. What doesn't help is seniority inflation: *"world-class"*, *"20 years at
+> top firms"* adds confidence signalling, not domain content. The noun does the
+> work; the flattery is padding.
+
+So: persona is the headline, and these four are the contract.
 - **Lens** — what it notices that a generalist misses (an economist sees incentives and second-order effects; exploratory QA sees boundary conditions and state transitions; a game designer sees the moment-to-moment loop).
 - **Artifact** — what it returns, in a shape the dispatcher can act on.
 - **Standards** — its discipline's own rigor, stated (a data scientist states assumptions and confidence; a PM states the user problem before any solution).
@@ -133,6 +139,6 @@ knowing, not every judgment call the agent narrates.
 - A fast dispatch whose brief doesn't name the docs it must keep in sync
 - Recommending a tier without its *why*, or a uniform fleet chosen by habit
 - A recurring role added to `.claude/agents/` without a row in the cast index
-- A role definition that only asserts expertise ("you are a world-class X") — costume, not casting
+- A role that stops at the persona line — name it, then cash it out into lens, artifact, standards, boundary
 - A free-roaming role returning conclusions with no decisions, no ruled-out alternatives, and nothing to resume from
 - An agent decision logged as if it were the human's — provisional judgment must not read as binding
