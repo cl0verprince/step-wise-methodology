@@ -8,15 +8,23 @@ where it gets used.
 Keep it honest: add or retire a role in `.claude/agents/` → update the row in
 the **same change** (see `agentic-step-execution` → the casting rule).
 
-| Role | File | Tier — why | Used by |
-|---|---|---|---|
-| `uat-runner` | plugin-provided | **Fast** — exact procedure; acceptance criteria are already command-checkable | every step's UAT (Phase 3 item 4) |
-| `pipeline-architect` | plugin-provided | **Frontier** — classifies a deliverable and picks a gate ladder; design judgment | `pipeline-architect` Stage B |
-| `<your-role>` | `.claude/agents/<your-role>.md` | **<tier>** — <the one-line reason this assignment maps to that tier> | <which step or skill dispatches it> |
+| Role | File | Tier — why | Logs decisions? | Used by |
+|---|---|---|---|---|
+| `uat-runner` | plugin-provided | **Fast** — exact procedure; acceptance criteria are already command-checkable | no — its brief holds them | every step's UAT (Phase 3 item 4) |
+| `pipeline-architect` | plugin-provided | **Frontier** — classifies a deliverable and picks a gate ladder; design judgment | yes — archetype + level, with what it ruled out | `pipeline-architect` Stage B |
+| `<bounded-role>` | `.claude/agents/<name>.md` | **<tier>** — <why this assignment maps to that tier> | no | <which step or skill dispatches it> |
+| `<free-roaming-role>` | `.claude/agents/<name>.md` | **Frontier** — free-roaming; no checkable brief exists to downshift onto | yes → `decisions.json` as `by: <name>` | <the open question it's dispatched on> |
 
 **Tiers** are named by class, with current model examples, in
 `agentic-step-execution` → *Model fit*. Record the tier here, not a raw model
 name — model names age, the reasoning doesn't.
+
+**Logs decisions?** Free-roaming roles (the ones whose judgment *is* the
+deliverable) return decisions with what they ruled out, and the dispatcher
+folds the durable ones into `decisions.json` tagged `by: <role-name>`. Those
+entries are **provisional** — an agent's judgment inside the latitude it was
+given — and never override a `by: "human"` entry, which is binding. Bounded
+roles log nothing: their decisions were made in the brief, before the dispatch.
 
 Roles marked *plugin-provided* ship with the step-wise methodology plugin and
 load by name without being copied here. List them anyway: the cast list should
