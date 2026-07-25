@@ -32,6 +32,13 @@
 - **Cast index template** — `.claude/agents/README.md`, carrying the tier
   reasoning frontmatter has nowhere to put; update it in the same change as
   the role.
+- **`decisions.json` is the fifth state file**, not a footnote. The README
+  called the state model "four files" and listed it parenthetically; Phase R
+  never read it, and `adopting-existing-projects` never created it — so a
+  re-entering session recovered contract, status and posture but never the
+  reasoning, the one part it cannot rebuild from the code. Phase R now reads
+  it, Adopt mode seeds it with the adoption decisions, and the README carries
+  it as a row.
 - **SessionStart hook** — restores step-wise state (goal, current step,
   approval-gate count, pending handoff) and flags two silent gaps: no
   `statusLine` (so the context-meter is off and `session-handoff` has no cue),

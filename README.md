@@ -31,18 +31,19 @@ Language-agnostic. Efficient by design (skills load only when their concern is a
 
 ## Project state model
 
-A step-wise project's durable state is four small root files, each owning exactly one concern:
+A step-wise project's durable state is five small root files, each owning exactly one concern:
 
 | File | Owns | Maintained via |
 |---|---|---|
 | `plan.md` | the **contract** — goal, required output, ordered steps (never status) | `authoring-the-master-plan` |
 | `workflow.json` | the **canonical step status** — `done` / `in_progress` / `awaiting_approval` / `pending` | every skill that starts, finishes, or adds a step |
+| `decisions.json` | the **why-log** — what was decided, why, what it ruled out, and by whom (`by: "human"` is binding, `by: <agent-role>` is provisional) | `browser-readable-project-docs` (schema + rendering); appended by whoever decides |
 | `pipeline.md` | the **delivery posture** — archetype, CI maturity level, active gates | `pipeline-architect` |
 | `HANDOFF.md` | the **volatile last-session memory**, pointing at the rest | `session-handoff` |
 
-(`decisions.json` remains the why-log, rendered to HTML by `browser-readable-project-docs`.)
+`decisions.json` is rendered to `reflection.html` by `browser-readable-project-docs`. It is the only one of the five that a fresh session cannot reconstruct by reading the code: the contract, the status, and the posture are all visible in the artifacts, but *why* an option was rejected exists nowhere else.
 
-**The re-entry rule:** every skill detects before it creates. If its artifact already exists it reconciles and extends — it never re-scaffolds. Invoked on an existing project, `stepwise-delivery` reads these four files first, reports where the project stands, and resumes at the right phase.
+**The re-entry rule:** every skill detects before it creates. If its artifact already exists it reconciles and extends — it never re-scaffolds. Invoked on an existing project, `stepwise-delivery` reads these five files first, reports where the project stands, and resumes at the right phase.
 
 The **`context-meter`** ships a bundled, stdlib-only status-line script
 (`skills/context-meter/scripts/context_meter.py`): a 🟢/🟡/🔴 traffic light,
