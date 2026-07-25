@@ -98,6 +98,36 @@ def _step_state(root: Path) -> str:
     return label
 
 
+def _why_log(root: Path) -> str:
+    """Point at decisions.json and say how much of it is still provisional.
+
+    This is the one state file a fresh session cannot reconstruct by reading
+    the code — the contract, status and posture are all visible in artifacts,
+    but *why* an option was rejected exists nowhere else. Counts only; reading
+    it is Phase R's job, not this hook's.
+    """
+    text = _read(root / "decisions.json")
+    if not text:
+        return ""
+    try:
+        entries = json.loads(text)
+    except ValueError:
+        return ""
+    if not isinstance(entries, list) or not entries:
+        return ""
+    provisional = sum(
+        1 for e in entries
+        if isinstance(e, dict) and str(e.get("by", "human")).lower() != "human"
+    )
+    label = f"{len(entries)} entries"
+    if provisional:
+        label += (
+            f", {provisional} provisional (agent judgment — revisitable; "
+            "human entries are binding)"
+        )
+    return label
+
+
 def _pipeline_level(root: Path) -> str:
     """The maturity level line from pipeline.md, if it states one."""
     for line in _read(root / "pipeline.md").splitlines():
@@ -153,6 +183,7 @@ def build_context(root: Path) -> str:
 
     goal = _goal(root)
     step = _step_state(root)
+    why = _why_log(root)
     level = _pipeline_level(root)
     stepwise = bool(goal or step)
 
@@ -160,8 +191,16 @@ def build_context(root: Path) -> str:
         state.append(f"- Goal (plan.md): {goal}")
     if step:
         state.append(f"- Status (workflow.json): {step}")
+    if why:
+        state.append(f"- Why-log (decisions.json): {why} — read before re-deciding")
     if level:
         state.append(f"- Delivery (pipeline.md): {level}")
+    if stepwise and not why:
+        gaps.append(
+            "- No decisions.json. The project has nowhere to record *why* — the "
+            "one thing a later session cannot recover from the code. Offer to "
+            "start one (browser-readable-project-docs)."
+        )
     if (root / "HANDOFF.md").is_file():
         state.append(
             "- HANDOFF.md present — read it before resuming. It carries the last "

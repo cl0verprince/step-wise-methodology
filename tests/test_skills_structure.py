@@ -59,6 +59,25 @@ def test_ci_template_is_valid_yaml_with_expected_jobs():
     assert ci["jobs"]["release"]["permissions"] == {"contents": "write"}
 
 
+def test_state_model_is_five_files_everywhere():
+    """decisions.json is part of the state model, not a footnote.
+
+    It was the fifth file the docs called four, and Phase R never read it —
+    so a re-entering session recovered contract, status and posture but never
+    the reasoning, which is the only part it cannot rebuild from the code.
+    """
+    readme = (REPO / "README.md").read_text("utf-8")
+    assert "five small root files" in readme, "state model still says four"
+    assert "| `decisions.json` |" in readme, "decisions.json not a state-model row"
+
+    phase_r = (REPO / "skills/stepwise-delivery/SKILL.md").read_text("utf-8")
+    assert "decisions.json" in phase_r, "Phase R does not read the why-log"
+
+    adopt = (REPO / "skills/adopting-existing-projects/SKILL.md").read_text("utf-8")
+    assert "decisions.json" in adopt, "Adopt mode never creates the why-log"
+    assert "four state files" not in adopt, "Adopt mode still says four"
+
+
 def test_status_vocabulary_is_consistent():
     """The canonical statuses must agree everywhere they're spelled out."""
     render = (REPO / "skills/browser-readable-project-docs/scripts/render_docs.py").read_text("utf-8")

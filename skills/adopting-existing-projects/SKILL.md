@@ -55,7 +55,7 @@ merging, `secret-safe-commits` before commits, `craftsmanship-bar` on changes
 — expressed entirely in the project's own structure.
 
 ## 4. Adopt — introduce the state model, mapped onto what exists
-Create the four state files (see the README's Project state model), one at a
+Create the five state files (see the README's Project state model), one at a
 time, each human-approved:
 - **`plan.md`** (`authoring-the-master-plan`) — the as-built contract. Ask how
   to represent pre-existing work: **forward-only baseline** (default: one
@@ -66,6 +66,13 @@ time, each human-approved:
   from git history (real effort; offer it, don't push it).
 - **`workflow.json`** (`browser-readable-project-docs`) — seeded from the
   chosen history representation.
+- **`decisions.json`** (`browser-readable-project-docs`) — start it, even if it
+  starts nearly empty. Seed it with the adoption decisions themselves (mode
+  chosen and why, how history is represented, what the survey found that
+  shaped them) as `by: "human"`. Without this file the project has nowhere to
+  put a *why*, and every later skill that records one — including any agent
+  role that reports its reasoning — has no home for it. Do **not** back-fill
+  invented rationales for past decisions: the log starts at adoption.
 - **Conductor role, not conductor file** (`deterministic-conductors`) — the
   existing `Makefile` / npm script / entry point *is* the conductor;
   document it as such. Add a new one only if nothing plays that role.

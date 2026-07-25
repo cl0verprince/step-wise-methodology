@@ -19,9 +19,20 @@ spec.loader.exec_module(session_start)
 
 
 def _project(tmp_path: Path, *, plan=True, workflow=True, handoff=False,
-             pipeline=False, origin=True, status_line=True) -> Path:
+             pipeline=False, origin=True, status_line=True, decisions=True) -> Path:
     """Build a project tree. Defaults to a healthy step-wise project."""
     tmp_path.mkdir(parents=True, exist_ok=True)
+    if decisions:
+        (tmp_path / "decisions.json").write_text(
+            json.dumps([
+                {"date": "2026-07-25", "by": "human",
+                 "decision": "Ship the CLI first", "rationale": "r"},
+                {"date": "2026-07-25", "by": "data-scientist",
+                 "decision": "Median not mean", "rationale": "r"},
+                {"date": "2026-07-07", "decision": "Python-only", "rationale": "r"},
+            ]),
+            encoding="utf-8",
+        )
     if plan:
         (tmp_path / "plan.md").write_text(
             "# Goal\nShip a reproducible CLI that renders the report.\n\n"
@@ -68,6 +79,27 @@ def test_reports_goal_and_current_step(tmp_path):
     assert "L2 Hygiene" in out
 
 
+def test_why_log_is_surfaced_with_provisional_count(tmp_path):
+    """The why-log is the one state file a session can't rebuild from the code."""
+    out = session_start.build_context(_project(tmp_path))
+    assert "decisions.json" in out
+    assert "3 entries" in out
+    # An untagged entry is the human's; only the agent-tagged one is provisional.
+    assert "1 provisional" in out
+
+
+def test_missing_why_log_is_flagged_for_stepwise_projects(tmp_path):
+    out = session_start.build_context(_project(tmp_path, decisions=False))
+    assert "No decisions.json" in out
+
+
+def test_malformed_why_log_never_raises(tmp_path):
+    root = _project(tmp_path)
+    for junk in ("{not json", '{"not": "a list"}', "[]", '[1, 2]', "null"):
+        (root / "decisions.json").write_text(junk, encoding="utf-8")
+        session_start.build_context(root)  # must not raise
+
+
 def test_awaiting_approval_names_the_gate(tmp_path):
     root = _project(tmp_path)
     (root / "workflow.json").write_text(
@@ -112,7 +144,7 @@ def test_missing_origin_is_flagged_only_for_stepwise_projects(tmp_path):
 
 def test_non_stepwise_project_produces_nothing_to_say(tmp_path):
     """The plugin must stay invisible in projects that aren't using it."""
-    root = _project(tmp_path, plan=False, workflow=False, origin=True)
+    root = _project(tmp_path, plan=False, workflow=False, decisions=False, origin=True)
     assert session_start.build_context(root) == ""
 
 

@@ -20,8 +20,11 @@ holds the shape.
 
 **Phase R — Re-enter (whenever the project isn't empty).** Step-wise files
 already exist? Read the **project state model** first — `plan.md` (the
-contract), `workflow.json` (the canonical step status), `pipeline.md` (the
-delivery posture), `HANDOFF.md` (the last session's volatile memory) — then
+contract), `workflow.json` (the canonical step status), `decisions.json` (the
+why-log — enough of it not to re-litigate settled ground; `by: "human"` entries
+are binding, `by: <agent-role>` entries are provisional judgment you may
+revisit), `pipeline.md` (the delivery posture), `HANDOFF.md` (the last
+session's volatile memory) — then
 **report where the project stands** (current step, gate state, open threads)
 and continue at the matching phase below. Never re-run scaffolding that
 already exists, and never re-open a step marked `done` unless the human asks.
