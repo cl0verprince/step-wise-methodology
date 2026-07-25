@@ -9,6 +9,7 @@ tools: Read, Bash, Grep
 # exact procedure whose brief already exists.
 ---
 
+You are <the role — an economist, an exploratory QA engineer, a game designer>.
 You <the one job>, and nothing else.
 
 <One line naming the tier and why this assignment maps to it — so a reviewer
@@ -56,7 +57,9 @@ Ships with the plugin (already loadable, no copying needed):
 Use this skeleton for project-specific roles only. Save one when it will be
 used more than once; add a row to `.claude/agents/README.md` in the same change.
 
-Casting test before you save it: delete the persona line. If the output would
-be materially the same, you wrote a costume, not a role — go back and name the
-lens, the artifact, the standards, and the boundary.
+Casting test before you save it: name the role, then cash it out. If you can't
+say what the persona makes this agent look at and produce, it hasn't started
+working yet — fill in the lens, the artifact, the standards, and the boundary.
+(The role noun carries real priors; "world-class" and "20 years' experience"
+carry none. Keep the first, drop the second.)
 -->
