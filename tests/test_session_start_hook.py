@@ -1,0 +1,181 @@
+"""Tests for the SessionStart hook — state restore, setup nudges, and safety.
+
+The safety tests matter more than the content ones: a hook that can break or
+slow a session is worse than no hook, so the never-crash and read-only
+guarantees are asserted directly rather than assumed.
+"""
+import importlib.util
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+SCRIPT = REPO / "hooks/session_start.py"
+
+spec = importlib.util.spec_from_file_location("session_start", SCRIPT)
+session_start = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(session_start)
+
+
+def _project(tmp_path: Path, *, plan=True, workflow=True, handoff=False,
+             pipeline=False, origin=True, status_line=True) -> Path:
+    """Build a project tree. Defaults to a healthy step-wise project."""
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    if plan:
+        (tmp_path / "plan.md").write_text(
+            "# Goal\nShip a reproducible CLI that renders the report.\n\n"
+            "# Required Output\n- **Deliverable:** a CLI\n",
+            encoding="utf-8",
+        )
+    if workflow:
+        (tmp_path / "workflow.json").write_text(
+            json.dumps({"steps": [
+                {"name": "step0_setup", "status": "done"},
+                {"name": "step1_cli", "status": "in_progress"},
+                {"name": "step2_render", "status": "pending"},
+            ]}),
+            encoding="utf-8",
+        )
+    if pipeline:
+        (tmp_path / "pipeline.md").write_text(
+            "# Pipeline\n\n**Level:** L2 Hygiene\n", encoding="utf-8"
+        )
+    if handoff:
+        (tmp_path / "HANDOFF.md").write_text("# Handoff\n", encoding="utf-8")
+
+    git = tmp_path / ".git"
+    git.mkdir(exist_ok=True)
+    config = '[core]\n\trepositoryformatversion = 0\n'
+    if origin:
+        config += '[remote "origin"]\n\turl = https://github.com/o/r.git\n'
+    (git / "config").write_text(config, encoding="utf-8")
+
+    if status_line:
+        claude = tmp_path / ".claude"
+        claude.mkdir(exist_ok=True)
+        (claude / "settings.json").write_text(
+            json.dumps({"statusLine": {"type": "command", "command": "meter"}}),
+            encoding="utf-8",
+        )
+    return tmp_path
+
+
+def test_reports_goal_and_current_step(tmp_path):
+    out = session_start.build_context(_project(tmp_path, pipeline=True))
+    assert "Ship a reproducible CLI" in out
+    assert "step 2/3 `step1_cli` in_progress" in out
+    assert "L2 Hygiene" in out
+
+
+def test_awaiting_approval_names_the_gate(tmp_path):
+    root = _project(tmp_path)
+    (root / "workflow.json").write_text(
+        json.dumps({"steps": [
+            {"name": "step0", "status": "done"},
+            {"name": "step1", "status": "awaiting_approval"},
+        ]}),
+        encoding="utf-8",
+    )
+    out = session_start.build_context(root)
+    assert "approval gate" in out and "human clears it" in out
+
+
+def test_handoff_does_not_imply_the_gate_is_cleared(tmp_path):
+    """The one thing a resumed session most often gets wrong."""
+    out = session_start.build_context(_project(tmp_path, handoff=True))
+    assert "HANDOFF.md present" in out
+    assert "does NOT clear" in out
+
+
+def test_missing_status_line_is_flagged(tmp_path, monkeypatch):
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path / "nohome"))
+    out = session_start.build_context(_project(tmp_path, status_line=False))
+    assert "No statusLine configured" in out
+    assert "session-handoff" in out, "the nudge must say why it matters"
+
+
+def test_configured_status_line_is_silent(tmp_path):
+    out = session_start.build_context(_project(tmp_path, status_line=True))
+    assert "statusLine" not in out
+
+
+def test_missing_origin_is_flagged_only_for_stepwise_projects(tmp_path):
+    stepwise = _project(tmp_path / "a", origin=False)
+    assert "No git remote" in session_start.build_context(stepwise)
+
+    plain = (tmp_path / "b")
+    plain.mkdir(parents=True)
+    plain_root = _project(plain, plan=False, workflow=False, origin=False)
+    assert "No git remote" not in session_start.build_context(plain_root)
+
+
+def test_non_stepwise_project_produces_nothing_to_say(tmp_path):
+    """The plugin must stay invisible in projects that aren't using it."""
+    root = _project(tmp_path, plan=False, workflow=False, origin=True)
+    assert session_start.build_context(root) == ""
+
+
+def test_garbage_files_never_raise(tmp_path):
+    root = _project(tmp_path)
+    (root / "workflow.json").write_text("{not json at all", encoding="utf-8")
+    (root / "plan.md").write_text("\x00\x01 no goal here", encoding="utf-8")
+    session_start.build_context(root)  # must not raise
+
+
+def test_workflow_with_wrong_shape_never_raises(tmp_path):
+    root = _project(tmp_path)
+    for junk in ('{"steps": "not-a-list"}', '{"steps": [1, 2, 3]}', "[]", "null"):
+        (root / "workflow.json").write_text(junk, encoding="utf-8")
+        session_start.build_context(root)  # must not raise
+
+
+def _run(cwd: Path, stdin: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(SCRIPT)], input=stdin, cwd=cwd,
+        capture_output=True, text=True, timeout=15,
+    )
+
+
+def test_cli_emits_valid_hook_output(tmp_path):
+    root = _project(tmp_path)
+    result = _run(root, json.dumps({"cwd": str(root), "source": "startup",
+                                    "hook_event_name": "SessionStart"}))
+    assert result.returncode == 0
+    payload = json.loads(result.stdout)["hookSpecificOutput"]
+    assert payload["hookEventName"] == "SessionStart"
+    assert "step 2/3" in payload["additionalContext"]
+
+
+def test_cli_exits_zero_and_silent_on_garbage_stdin(tmp_path):
+    """A broken payload must degrade to silence, never to a session error."""
+    for stdin in ("", "not json", "[]", '{"cwd": "/no/such/dir/anywhere"}'):
+        result = _run(tmp_path, stdin)
+        assert result.returncode == 0, f"non-zero exit on stdin={stdin!r}"
+        assert result.stdout.strip() == "", f"noise on stdin={stdin!r}"
+
+
+def test_hook_writes_nothing(tmp_path):
+    """Read-only guarantee: the tree must be byte-identical afterwards."""
+    root = _project(tmp_path, handoff=True, pipeline=True)
+    before = {p.relative_to(root): p.read_bytes()
+              for p in root.rglob("*") if p.is_file()}
+    _run(root, json.dumps({"cwd": str(root)}))
+    after = {p.relative_to(root): p.read_bytes()
+             for p in root.rglob("*") if p.is_file()}
+    assert before == after, "hook mutated the project"
+
+
+def test_hooks_config_is_well_formed():
+    config = json.loads((REPO / "hooks/hooks.json").read_text("utf-8"))
+    entries = config["hooks"]["SessionStart"]
+    assert entries, "no SessionStart entry"
+    handler = entries[0]["hooks"][0]
+    assert handler["type"] == "command"
+    assert "${CLAUDE_PLUGIN_ROOT}" in handler["command"], (
+        "hook must resolve via the plugin-root placeholder, not an absolute path"
+    )
+    assert "hooks/session_start.py" in handler["command"]
+    assert SCRIPT.exists(), "hooks.json points at a script that does not exist"
+    for source in ("startup", "resume"):
+        assert source in entries[0]["matcher"]

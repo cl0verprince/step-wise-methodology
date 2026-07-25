@@ -2,6 +2,42 @@
 
 ## Unreleased
 
+### Model fit, agent casting, and a SessionStart hook
+- **Model-fit rubric** (`agentic-step-execution`) — one table, tiers named by
+  class with model names as current examples. Replaces the old
+  "Opus designs, Sonnet executes" policy, which banned Haiku and Fable and
+  contradicted the approved v0.8 spec §5.
+- **The brief test** gates downshifting: Fast tier is licensed by a written,
+  checkable spec the model can execute without inferring intent — not by the
+  task sounding mechanical. No brief → write it (that's Phase 3 item 1), don't
+  lower the model. A fast dispatch's brief must name the docs it keeps in sync,
+  closing the fast-model doc-drift failure `craftsmanship-bar` records.
+- **Fable is no longer banned** — trusted but ~2× Opus per token, so it's
+  recommended only when a step needs that ceiling, with the cost stated.
+- **Role casting** — free-roaming roles (PM, economist, data scientist,
+  exploratory QA) fail the brief test by construction and sit at frontier.
+  Name the persona, then cash it out into lens / artifact / standards /
+  boundary. Their output is advisory and never clears a gate.
+- **Agent decision trail** — free-roaming roles report decision · why · ruled
+  out, plus open threads and next action, which double as the agent's own
+  handoff. `decisions.json` gains optional `by` and `alternatives`, and
+  `reflection.html` marks a human decision **binding** and an agent's
+  **provisional**. Back-compatible: entries without `by` render as before.
+  `browser-readable-project-docs` now documents that schema, so it has an owner.
+- **Shipped agents** (`agents/`) — `pipeline-architect` (frontier) and
+  `uat-runner` are real loadable plugin agents instead of copy-me templates.
+  `uat-runner` moved to the fast tier: acceptance criteria are already required
+  to be command-checkable, so running them is an exact procedure. It now
+  reports `UNCHECKABLE` rather than guessing.
+- **Cast index template** — `.claude/agents/README.md`, carrying the tier
+  reasoning frontmatter has nowhere to put; update it in the same change as
+  the role.
+- **SessionStart hook** — restores step-wise state (goal, current step,
+  approval-gate count, pending handoff) and flags two silent gaps: no
+  `statusLine` (so the context-meter is off and `session-handoff` has no cue),
+  and a step-wise project with no git remote. Read-only, no network, no
+  subprocess, ~80ms; any error degrades to silence and exit 0.
+
 ### context-meter v3
 - Dashboard segments: model, git branch (from `.git/HEAD`, worktree-aware),
   current step from `workflow.json`, and cost burn rate (`$/h`).
