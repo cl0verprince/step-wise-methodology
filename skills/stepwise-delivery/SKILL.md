@@ -57,7 +57,7 @@ never carries progress markers.
 1. Write the step's `stepN_name/design.md` (traces to the Required Output).
 2. Build the slice — solo, or via `agentic-step-execution` when independent
    slices fan out. Implement test-first (`superpowers:test-driven-development`).
-   Recommend the model for the work (see **Model policy**); the user runs `/model`.
+   Recommend the model tier for the work (see **Model policy**); the user runs `/model`.
 3. Hold the bar (`craftsmanship-bar`): clean code **and** docs updated in the
    same change — including `plan.md`, the `design.md`, `decisions.json`,
    `workflow.json`.
@@ -76,13 +76,20 @@ the full `# Required Output` (System Integration Test). Regenerate the browser
 docs. Then `superpowers:finishing-a-development-branch`.
 
 ## Model policy
-Since this methodology hands mechanical edits to a cheaper model, be deliberate
-about which one: **Opus plans, designs, and reviews; Sonnet executes mechanical
-work.** You cannot switch your own model — recommend the best one for each step
-and its *why*, and the user runs `/model`.
-- **The only downshift is Sonnet.** **Never recommend Haiku for execution** — too
-  risky for building steps. **Never recommend or suggest Fable**, ever. If the
-  user proposes Haiku or Fable, advise against it and steer back to Opus or Sonnet.
+Since this methodology hands work to models of different cost, be deliberate
+about which tier each step gets. **The rubric lives in
+`agentic-step-execution` (`## Model fit`) — one table, one source of truth; do
+not restate it here.** In short: plan, design, and review at the frontier
+tier; implement against a clear spec at mid; downshift to fast **only when the
+step's brief already exists** (a `design.md`, criteria a test or command can
+check, a deterministic entry point). Writing that brief *is* item 1 of this
+loop — never downshift to compensate for its absence.
+
+You cannot switch your own model: **recommend the tier with its *why*, and the
+user runs `/model`.** Frontier-of-frontier models (Fable) are trusted but cost
+roughly twice Opus per token — suggest one only when the step genuinely needs
+that ceiling, say why the cost is worth it, and honor it without argument when
+the user asks for it.
 
 ## The approval gate (non-negotiable)
 After each step's UAT, **stop and report to the human** — what was built, UAT
@@ -102,4 +109,5 @@ themselves stay one per gated step.
 - Building step N+1 because step N's UAT passed — the *human* clears the gate, not the test
 - One big commit for "the whole feature" instead of a commit per gated step
 - Reaching Phase 4 with `plan.md` / `design.md` / `decisions.json` describing behavior the code no longer has
-- Recommending Haiku or Fable for a step — the only execution downshift is Sonnet
+- Downshifting a step to a cheaper tier before its brief exists — write the spec, don't lower the model
+- Recommending a model tier without its *why*, or running a whole step at one tier out of habit

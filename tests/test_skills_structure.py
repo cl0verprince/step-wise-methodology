@@ -70,6 +70,88 @@ def test_status_vocabulary_is_consistent():
         assert status in handoff, f"HANDOFF.md missing status {status}"
 
 
+def test_model_fit_rubric_is_complete():
+    """The model-fit rubric lives in exactly one place and covers every tier.
+
+    Spec 2026-07-22 §5 puts the rubric in agentic-step-execution. A tier that
+    silently drops out of the table is how the old Opus/Sonnet-only doctrine
+    came back.
+    """
+    rubric = (REPO / "skills/agentic-step-execution/SKILL.md").read_text("utf-8")
+    assert "## Model fit" in rubric, "rubric section missing"
+    for tier in ("**Frontier**", "**Mid**", "**Fast**"):
+        assert tier in rubric, f"rubric missing tier {tier}"
+    for signal in ("design", "implementation", "extractions", "verification"):
+        assert signal in rubric, f"rubric missing assignment signal '{signal}'"
+    # The downshift gate and the doc-drift rule are the two things that make
+    # the Fast row safe; without them the table is just a price list.
+    assert "brief test" in rubric, "rubric missing the brief test"
+    assert "craftsmanship-bar" in rubric, "rubric missing the doc-sync rule"
+
+
+def test_model_rubric_has_one_home():
+    """stepwise-delivery points at the rubric; it must not restate it."""
+    delivery = (REPO / "skills/stepwise-delivery/SKILL.md").read_text("utf-8")
+    assert "agentic-step-execution" in delivery, "no pointer to the rubric"
+    assert "| **Fast**" not in delivery, "rubric table duplicated in stepwise-delivery"
+
+
+def test_no_stale_model_bans():
+    """The pre-rubric bans must not creep back into any skill.
+
+    Regression guard: these phrasings contradicted the approved spec for four
+    months before anyone noticed.
+    """
+    banned = [
+        "never recommend haiku",
+        "never recommend or suggest fable",
+        "only downshift is sonnet",
+    ]
+    for skill_dir in SKILLS:
+        text = (skill_dir / "SKILL.md").read_text(encoding="utf-8").lower()
+        for phrase in banned:
+            assert phrase not in text, f"{skill_dir.name}: stale model ban '{phrase}'"
+
+
+def test_plugin_agents_have_valid_frontmatter():
+    """Shipped agents must be loadable: name matches file, model is a known tier."""
+    agents = sorted((REPO / "agents").glob("*.md"))
+    assert agents, "no plugin agents found"
+    tiers = {"opus", "sonnet", "haiku", "fable"}
+    for agent_md in agents:
+        fm = _frontmatter(agent_md)
+        name = re.search(r"^name: ([a-z0-9-]+)$", fm, re.M)
+        assert name, f"{agent_md.name}: bad or missing name"
+        assert name.group(1) == agent_md.stem, (
+            f"{agent_md.name}: frontmatter name '{name.group(1)}' != file stem"
+        )
+        assert re.search(r"^description: \S", fm, re.M), f"{agent_md.name}: no description"
+        model = re.search(r"^model: (\S+)$", fm, re.M)
+        assert model, f"{agent_md.name}: missing model"
+        assert model.group(1) in tiers, (
+            f"{agent_md.name}: model '{model.group(1)}' is not a rubric tier example"
+        )
+
+
+def test_cast_index_template_exists():
+    """The casting rule is only enforceable if the index template ships."""
+    index = REPO / "skills/agentic-step-execution/templates/agents-README.md"
+    assert index.exists(), "cast-index template missing"
+    text = index.read_text("utf-8")
+    assert "| Role | File | Tier" in text, "cast index has no table header"
+    for shipped in ("uat-runner", "pipeline-architect"):
+        assert shipped in text, f"cast index omits shipped agent {shipped}"
+
+
+def test_no_references_to_moved_templates():
+    """pipeline-architect became a real agent — no dangling template pointers."""
+    for skill_dir in SKILLS:
+        text = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
+        assert "templates/pipeline-architect.md" not in text, (
+            f"{skill_dir.name}: points at a template that no longer exists"
+        )
+
+
 def test_repo_hygiene():
     assert (REPO / "LICENSE").exists()
     assert (REPO / "CHANGELOG.md").exists()

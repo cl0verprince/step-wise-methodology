@@ -1,14 +1,14 @@
 ---
 name: agentic-step-execution
-description: Use when building a step with subagents or parallel workflows — to fan out independent slices, reuse agent roles consistently, keep reusable agent definitions and workflow scripts in standard loadable locations, and preserve the human approval gate.
+description: Use when building a step with subagents or parallel workflows — to fan out independent slices, reuse agent roles consistently, keep reusable agent definitions and workflow scripts in standard loadable locations, choose the fitting model tier and effort for each assignment, and preserve the human approval gate.
 ---
 
 # Agentic Step Execution
 
 ## Overview
-A step can be built by subagents — several independent slices in parallel, a dedicated reviewer, a scripted workflow. This skill sets **where the agentic pieces live and who approves**, and defers the fan-out mechanics to superpowers.
+A step can be built by subagents — several independent slices in parallel, a dedicated reviewer, a scripted workflow. This skill sets **where the agentic pieces live, which model tier each assignment gets, and who approves**, and defers the fan-out mechanics to superpowers.
 
-**REQUIRED SUB-SKILLS:** use `superpowers:dispatching-parallel-agents` (fan-out mechanics) and `superpowers:subagent-driven-development` (agent-built tasks). Agents already recognize when slices are independent — this skill is about consistency and the gate, not re-teaching parallelism.
+**REQUIRED SUB-SKILLS:** use `superpowers:dispatching-parallel-agents` (fan-out mechanics) and `superpowers:subagent-driven-development` (agent-built tasks). Agents already recognize when slices are independent — this skill is about consistency, cost, and the gate, not re-teaching parallelism.
 
 ## Where reusable agentic pieces live
 Agents readily invent ad-hoc, non-loadable locations for a role they will reuse (observed: `roles/uat-runner.md`, a bare `uat-runner.md` — never the loadable one). Standardize:
@@ -16,8 +16,63 @@ Agents readily invent ad-hoc, non-loadable locations for a role they will reuse 
 - **Reusable workflow scripts → `workflows/`.**
 - **The save rule:** save an agent role when it will be used **more than once** (a recurring `uat-runner`, `step-implementer`, `reviewer`). A genuinely single-use dispatch stays **inline** — don't clutter the repo, and don't ask each time; the >1× rule decides.
 - **The reuse rule:** before creating a role, check `.claude/agents/` — if it already exists, **load and dispatch it as-is**; edit it only when the step's contract actually changed. Never mint a `uat-runner-2`.
+- **The casting rule:** `.claude/agents/README.md` is the project's **cast list** — one row per role: tier + *why*, and where it's used. Frontmatter stays authoritative for `model` / `tools` / `description`; the index carries the reasoning frontmatter has nowhere to put. Add or retire a role → update the index **in the same change** (`craftsmanship-bar`'s docs-with-code rule, applied to the cast). Start from `templates/agents-README.md`.
+
+## Model fit — which tier for which assignment
+Handing work to a cheaper model saves real money, and picking the tier by vibe
+("this feels mechanical") drifts. Gate on the artifact instead:
+
+> **The brief test.** Fast tier is licensed by a **written, checkable spec the
+> fast model can execute without inferring intent** — the step's `design.md`,
+> acceptance criteria that a test or command could verify, and a deterministic
+> entry point to run. If that spec doesn't exist, *writing it* is the frontier
+> work, and it is already Phase 3 item 1 of `stepwise-delivery`. **Never
+> downshift to compensate for a missing spec.**
+
+Tiers are the contract; model names are **current examples** that change as
+models ship.
+
+| Assignment signal | Tier (current example) |
+|---|---|
+| Orchestration, planning, synthesis, architecture/design, final review judging | **Frontier** — Opus; Fable when the work genuinely needs the top of the range (~2× Opus per token — say so when you recommend it) |
+| Standard implementation against a clear spec | **Mid** — Sonnet |
+| Rigorous, well-specified mechanical work — extractions, bulk renames, format conversions, sweeping many files with an exact procedure — **and the brief test passes** | **Fast** — Haiku. The rigor lives in the spec, not the model |
+| Adversarial verification of findings | **Frontier** at high effort; the *finders* it checks can be fast or mid |
+
+**Docs are part of the brief.** Observed failure (`craftsmanship-bar` §A): a
+strong model updates the design doc alongside the code, a fast one changes the
+code and leaves the doc stale — silently making the spec lie. So a fast
+dispatch's brief **names the docs to update as checkable items** (which file,
+which value), and the step's UAT verifies them. A brief that says "update the
+docs" is not checkable and doesn't license the downshift.
+
+**Fast-execute → frontier-verify** (on request, not a default). For a
+high-blast-radius sweep — a bulk rename across many files, a format conversion
+of a whole tree — have the fast model execute the exact procedure and a
+frontier agent adversarially verify the diff before the gate. Use it when a
+silent wrong answer would be expensive to find later; skip it when the sweep is
+small enough that the verify costs more than doing the work a tier up.
+
+**Fleet patterns.** Mixed fleets by default — frontier orchestrator, fast
+extractors, frontier judge. Never a uniform fleet chosen by habit.
+
+**Effort dial.** Low effort for mechanical stages; high/xhigh only for the
+hardest verify and judge stages.
+
+**Guardrails.** Recommend tiers, not just names. When uncertain, **omit the
+model override and inherit the session model** — that's what the dispatch tools
+do anyway. You cannot switch your own model: recommend it with its *why* and
+the user runs `/model`. The human approves every dispatch plan, same gate as
+everything else.
 
 ## Discipline
 - **Fan out only independent slices.** Anything with a real dependency stays sequential.
+- **Name the casting in the dispatch plan.** Every subagent / workflow dispatch states its **tier, effort, and the brief it executes** in the plan the human approves — cost posture is visible before it's spent, not after.
 - **Subagents report — the human approves.** A subagent may run a step's UAT and report pass/fail, but it never clears the approval gate or advances to the next step. That is the human's call (see `stepwise-delivery`).
 - **Keep the conductor deterministic.** The agents' nondeterminism is in *building* the step; the built pipeline must still seed and pin so it reproduces (see `deterministic-conductors`).
+
+## Red flags — STOP
+- Downshifting to Fast when the brief doesn't exist yet — write the spec, don't lower the model
+- A fast dispatch whose brief doesn't name the docs it must keep in sync
+- Recommending a tier without its *why*, or a uniform fleet chosen by habit
+- A recurring role added to `.claude/agents/` without a row in the cast index
