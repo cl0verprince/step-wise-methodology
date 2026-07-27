@@ -40,10 +40,13 @@
   it, Adopt mode seeds it with the adoption decisions, and the README carries
   it as a row.
 - **SessionStart hook** — restores step-wise state (goal, current step,
-  approval-gate count, pending handoff) and flags two silent gaps: no
-  `statusLine` (so the context-meter is off and `session-handoff` has no cue),
-  and a step-wise project with no git remote. Read-only, no network, no
-  subprocess, ~80ms; any error degrades to silence and exit 0.
+  approval-gate count, pending handoff) and flags two silent gaps in a
+  **step-wise project**: no `statusLine` (so the context-meter is off and
+  `session-handoff` has no cue), and no git remote. Read-only, no network, no
+  subprocess, ~80ms; any error degrades to silence and exit 0. **Outside a
+  step-wise project it says nothing at all** — both nudges are gated on
+  `plan.md` or `workflow.json` being present, so the plugin stays invisible in
+  projects that aren't using it.
 
 ### context-meter v3
 - Dashboard segments: model, git branch (from `.git/HEAD`, worktree-aware),
