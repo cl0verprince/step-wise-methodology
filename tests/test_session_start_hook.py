@@ -3,6 +3,12 @@
 The safety tests matter more than the content ones: a hook that can break or
 slow a session is worse than no hook, so the never-crash and read-only
 guarantees are asserted directly rather than assumed.
+
+Every test runs against an **isolated home directory**. `_has_status_line()`
+consults `Path.home()/.claude/settings.json`, so without this the suite's
+outcome depends on whose machine runs it — which is exactly how the
+`stepwise`-gating bug reached CI: it passed on a developer whose own home had a
+`statusLine` configured, and failed on a runner that had none.
 """
 import importlib.util
 import json
@@ -10,12 +16,30 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parent.parent
 SCRIPT = REPO / "hooks/session_start.py"
 
 spec = importlib.util.spec_from_file_location("session_start", SCRIPT)
 session_start = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(session_start)
+
+
+@pytest.fixture(autouse=True)
+def isolated_home(tmp_path_factory, monkeypatch):
+    """Point `Path.home()` at an empty directory for every test.
+
+    Autouse and unconditional: a test that reads real user state is a test that
+    reports the developer's configuration rather than the code's behavior.
+    Both env vars are set because `Path.home()` reads HOME on POSIX and
+    USERPROFILE on Windows, and the CLI tests run the hook as a subprocess that
+    inherits this environment.
+    """
+    home = tmp_path_factory.mktemp("home")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    return home
 
 
 def _project(tmp_path: Path, *, plan=True, workflow=True, handoff=False,
@@ -146,6 +170,27 @@ def test_non_stepwise_project_produces_nothing_to_say(tmp_path):
     """The plugin must stay invisible in projects that aren't using it."""
     root = _project(tmp_path, plan=False, workflow=False, decisions=False, origin=True)
     assert session_start.build_context(root) == ""
+
+
+def test_missing_status_line_is_flagged_only_for_stepwise_projects(tmp_path):
+    """The nudge is gated the same way the git-remote nudge is.
+
+    Ungated, it fires in every unrelated directory on every session start,
+    forever, with no way to dismiss it — and `additionalContext` is spent on
+    every one of those sessions. The nudge exists because `session-handoff`
+    has no cue without the meter, so a step-wise project is exactly where it
+    belongs and nowhere else.
+    """
+    stepwise = _project(tmp_path / "a", status_line=False)
+    assert "No statusLine configured" in session_start.build_context(stepwise)
+
+    plain = tmp_path / "b"
+    plain.mkdir(parents=True)
+    plain_root = _project(plain, plan=False, workflow=False, decisions=False,
+                          status_line=False)
+    assert session_start.build_context(plain_root) == "", (
+        "the statusLine nudge fired in a project that isn't step-wise"
+    )
 
 
 def test_garbage_files_never_raise(tmp_path):

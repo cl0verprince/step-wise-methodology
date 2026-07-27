@@ -11,6 +11,13 @@ this makes the harness keep them instead:
    configured, the handoff cue never fires and the whole context discipline
    silently does not exist, with nothing detecting that.
 
+Both nudges are gated on the project actually being step-wise (`plan.md` or
+`workflow.json` present). Ungated, the statusLine nudge fires in every
+unrelated directory on every session start, forever, with no way to dismiss
+it. A Phase-0 project has no `plan.md` yet and so gets no nudge; that is
+intended — it fires at Phase 1, and Phase 2 is where context-meter setup
+belongs anyway.
+
 Contract (verified against the Claude Code plugin-hooks reference):
   stdin  — JSON with `cwd`, `source`, `session_id`, ...
   stdout — {"hookSpecificOutput": {"hookEventName": "SessionStart",
@@ -207,7 +214,7 @@ def build_context(root: Path) -> str:
             "session's volatile memory; it does NOT clear a step's approval gate."
         )
 
-    if not _has_status_line(root):
+    if stepwise and not _has_status_line(root):
         gaps.append(
             "- No statusLine configured, so the context-meter is off and "
             "`session-handoff` has no cue to fire on. Offer to enable it "
