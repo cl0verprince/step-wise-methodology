@@ -65,7 +65,10 @@ time, each human-approved:
   `done` steps from tags/releases), or **full retroactive reconstruction**
   from git history (real effort; offer it, don't push it).
 - **`workflow.json`** (`browser-readable-project-docs`) — seeded from the
-  chosen history representation.
+  chosen history representation. Historical steps get **no `model_tier`**: a
+  cost projection for work already finished is fiction, the same way a
+  retroactive step git history doesn't evidence is. Forward steps get one as
+  they're planned.
 - **`decisions.json`** (`browser-readable-project-docs`) — start it, even if it
   starts nearly empty. Seed it with the adoption decisions themselves (mode
   chosen and why, how history is represented, what the survey found that

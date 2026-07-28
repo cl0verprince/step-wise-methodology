@@ -2,6 +2,55 @@
 
 ## Unreleased
 
+### Plan-time model fit — `model_tier` in `workflow.json`
+- **The plan-time half of §5 closes.** Each step can carry `model_tier`
+  (`frontier` | `mid` | `fast`) and `model_tier_why`. Both optional and flat,
+  following `decisions.json`'s `by` / `alternatives` precedent — every reader
+  stays a one-line `.get()` and the file stays hand-editable. **Absent means
+  no recommendation was recorded, so inherit the session model** — the
+  back-compat default is also the correct one. No `fable` value: Fable is a
+  cost-gated member of Frontier, and a step needing that ceiling says so in
+  the *why*. No effort field either — effort is per-dispatch, and one step can
+  fan out to several dispatches at different efforts.
+- **A recorded tier is a budget projection, never a licence to downshift.**
+  §5's plan-time design predates its own 2026-07-25 amendment, which re-gated
+  Fast on a written brief — and at Phase 2 no step has a `design.md`, so the
+  brief test cannot have passed. Left implicit, the field would have
+  re-legalised exactly what `stepwise-delivery` red-flags. The brief test
+  decides at step start; `test_projection_is_not_a_downshift_license` holds
+  both the schema owner and the orchestrator to saying so.
+- **Surfaced where it's actionable.** The whole ladder at the Phase 2 approval
+  (cost posture before it's spent), and at each gate the **next** step's tier
+  with its why. The spec said "at the step-approval gate", but step N's gate
+  comes *after* step N is built — its own tier there is a post-mortem. The gate
+  is the last stop before step N+1 starts, which is the only moment the hint
+  can change anything.
+- **Divergence policy**, which the spec left silent: the projection stays
+  immutable through the step, the difference is stated at the gate, and it's
+  folded into `decisions.json` when a future session would be worse off not
+  knowing. Overwriting the projection with the actual was rejected — it
+  destroys the plan/actual distinction, the same error as putting status in
+  `plan.md`.
+- **`workflow.html`** gains a native SVG tooltip per step and a "Planned model
+  posture" summary line. Both are zero-geometry: the 300×54 box is untouched,
+  and a project with no tiers renders **byte-identically** to the old script —
+  verified by diffing the two renderers, not just asserted. That matters
+  because `render_docs.py` is *copied* into each project, so every existing
+  step-wise project has a frozen renderer that will never learn this field.
+  Degradation is correct, but it makes the chat gate report the only surface
+  that works everywhere — and it relocates the cost the spec put on "a schema
+  change": adding an optional key is trivial, the vendored copies are not.
+- Unknown tier values render as themselves and are never folded into `unset` —
+  the deliberate opposite of unknown *statuses*, which fall back to `pending`.
+  The count is this field's only validation, and silent normalisation is how a
+  field stops being trustworthy.
+- Adopted projects get **no retroactive tier** on historical steps: a cost
+  projection for finished work is fiction.
+- Back-compat proven before the field was written anywhere — pins on the
+  context-meter, the SessionStart hook (a deliberate non-change; that context
+  is spent every session and stays terse) and the renderer's extra-key
+  tolerance all landed green first.
+
 ### Model fit, agent casting, and a SessionStart hook
 - **Model-fit rubric** (`agentic-step-execution`) — one table, tiers named by
   class with model names as current examples. Replaces the old

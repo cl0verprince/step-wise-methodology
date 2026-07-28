@@ -490,3 +490,22 @@ def test_hide_step_turns_duration_compactions(env, tmp_path):
     assert "turns" not in out
     assert "1h" not in out
     assert "↺" not in out
+
+
+def test_step_segment_ignores_model_tier(env, tmp_path):
+    """Back-compat pin: the meter tolerates the plan-time tier field.
+
+    Written before anything emitted `model_tier`, so tolerance is proven
+    rather than assumed. The meter reports position, not cost posture.
+    """
+    proj = project_with_git(tmp_path, "mt1")
+    (proj / "workflow.json").write_text(json.dumps({"steps": [
+        {"name": "a", "status": "done", "model_tier": "mid"},
+        {"name": "b", "status": "in_progress", "model_tier": "fast",
+         "model_tier_why": "projected: design.md makes it checkable"},
+        {"name": "c", "status": "pending", "model_tier": "frontier"},
+    ]}), encoding="utf-8")
+    out = run(branch_payload("mt1", proj))
+    assert "· step 2/3" in out
+    for leak in ("fast", "frontier", "model_tier"):
+        assert leak not in out, f"the meter leaked '{leak}' into the status line"

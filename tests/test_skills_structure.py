@@ -169,10 +169,27 @@ def test_decision_trail_is_documented():
 
 
 def test_model_rubric_has_one_home():
-    """stepwise-delivery points at the rubric; it must not restate it."""
+    """The rubric table lives in exactly one skill; everyone else points at it.
+
+    Broadened from stepwise-delivery to every skill when `model_tier` gave a
+    second skill (the schema owner) a reason to talk about tiers: the moment
+    two files carry the table, they drift, and the cheaper one wins by being
+    read first.
+
+    The literal `| **Fast**` is deliberate — pipe plus bold is a table row.
+    Loosening it to `**Fast**` would false-positive on the legitimate
+    tier-vocabulary prose the schema owner now carries.
+    """
     delivery = (REPO / "skills/stepwise-delivery/SKILL.md").read_text("utf-8")
     assert "agentic-step-execution" in delivery, "no pointer to the rubric"
-    assert "| **Fast**" not in delivery, "rubric table duplicated in stepwise-delivery"
+    for skill_dir in SKILLS:
+        if skill_dir.name == "agentic-step-execution":
+            continue
+        text = (skill_dir / "SKILL.md").read_text("utf-8")
+        assert "| **Fast**" not in text, (
+            f"{skill_dir.name}: rubric table duplicated — point at "
+            "`agentic-step-execution` → Model fit instead"
+        )
 
 
 def test_no_stale_model_bans():
@@ -477,3 +494,77 @@ def test_reference_is_not_inlined_into_skill_md():
             f"SKILL.md inlines the reference's '{label}' field — keep it in "
             "references/, which is only read when someone is casting"
         )
+
+
+# ------------------------------------------------- plan-time model tier (§5)
+
+def test_projection_is_not_a_downshift_license():
+    """The single most important assertion in the plan-time half.
+
+    Spec §5's plan-time design predates its own 2026-07-25 amendment, which
+    re-gated Fast on a written brief. At Phase 2 no step has a `design.md`, so
+    a recorded `"fast"` cannot mean the brief test passed — but a reader who
+    finds one in `workflow.json` will cite it as permission unless both the
+    schema owner and the orchestrator say otherwise in words.
+
+    Without this, the field silently re-legalises what stepwise-delivery
+    already red-flags.
+    """
+    owner = (REPO / "skills/browser-readable-project-docs/SKILL.md").read_text("utf-8")
+    delivery = (REPO / "skills/stepwise-delivery/SKILL.md").read_text("utf-8")
+    for path, text in (("schema owner", owner), ("stepwise-delivery", delivery)):
+        low = text.lower()
+        assert "model_tier" in text, f"{path}: never mentions model_tier"
+        assert "licence to downshift" in low or "license to downshift" in low, (
+            f"{path}: does not say a recorded tier is not a licence to downshift"
+        )
+    assert "budget projection" in owner.lower(), (
+        "schema owner does not frame model_tier as a projection"
+    )
+    assert "brief test" in delivery.lower(), (
+        "stepwise-delivery does not say what actually decides the tier"
+    )
+
+
+def test_gate_report_names_the_next_steps_tier():
+    """Step N's gate is *after* step N is built, so its own tier there is a
+    post-mortem. The actionable content is step N+1's — the gate is the last
+    stop before it starts."""
+    delivery = (REPO / "skills/stepwise-delivery/SKILL.md").read_text("utf-8")
+    start = delivery.index("## The approval gate")
+    end = delivery.find("\n## ", start + 1)
+    gate = delivery[start:end if end != -1 else len(delivery)]
+    assert "tier" in gate.lower(), "the gate report never mentions the planned tier"
+    assert "/model" in gate, "the gate report gives the human no way to act on it"
+
+
+def test_plan_md_never_carries_model_tier():
+    """Execution posture belongs to workflow.json; plan.md is the contract.
+
+    The same rule that keeps status out of plan.md — spec:181 is explicit that
+    the tier is recorded in workflow.json and never in the contract.
+    """
+    for rel in ("skills/authoring-the-master-plan/SKILL.md",
+                "skills/authoring-the-master-plan/templates/plan.md"):
+        text = (REPO / rel).read_text("utf-8")
+        assert "model_tier" not in text, f"{rel}: the contract carries execution posture"
+    skill = (REPO / "skills/authoring-the-master-plan/SKILL.md").read_text("utf-8")
+    assert "Status never lives here" in skill, (
+        "the rule that keeps posture out of plan.md was removed"
+    )
+
+
+def test_model_tier_vocabulary_is_consistent():
+    """The three tier tokens agree between the renderer and the schema owner."""
+    render = (REPO / "skills/browser-readable-project-docs/scripts/render_docs.py").read_text("utf-8")
+    for tier in ("frontier", "mid", "fast"):
+        assert f'"{tier}"' in render, f"render_docs.py missing tier {tier}"
+    owner = (REPO / "skills/browser-readable-project-docs/SKILL.md").read_text("utf-8")
+    for tier in ("frontier", "mid", "fast"):
+        assert tier in owner, f"schema owner does not document tier {tier}"
+
+
+def test_adopted_projects_get_no_retroactive_tier():
+    """A tier for work already done is fiction — the projection is a forecast."""
+    adopt = (REPO / "skills/adopting-existing-projects/SKILL.md").read_text("utf-8")
+    assert "model_tier" in adopt, "Adopt mode says nothing about the tier field"

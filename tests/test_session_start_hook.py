@@ -256,3 +256,22 @@ def test_hooks_config_is_well_formed():
     assert SCRIPT.exists(), "hooks.json points at a script that does not exist"
     for source in ("startup", "resume"):
         assert source in entries[0]["matcher"]
+
+
+def test_model_tier_does_not_change_the_state_line(tmp_path):
+    """Back-compat pin, and a deliberate non-change.
+
+    `additionalContext` is spent on every session, so the hook stays terse:
+    the plan-time tier is surfaced at the approval gate, where it is
+    actionable, not here. This pins that decision rather than leaving the
+    hook's silence looking like an oversight.
+    """
+    plain = _project(tmp_path / "plain")
+    tiered = _project(tmp_path / "tiered")
+    (tiered / "workflow.json").write_text(json.dumps({"steps": [
+        {"name": "step0_setup", "status": "done", "model_tier": "mid"},
+        {"name": "step1_cli", "status": "in_progress", "model_tier": "fast",
+         "model_tier_why": "projected"},
+        {"name": "step2_render", "status": "pending", "model_tier": "frontier"},
+    ]}), encoding="utf-8")
+    assert session_start.build_context(tiered) == session_start.build_context(plain)

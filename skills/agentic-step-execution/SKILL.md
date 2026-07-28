@@ -59,6 +59,14 @@ extractors, frontier judge. Never a uniform fleet chosen by habit.
 **Effort dial.** Low effort for mechanical stages; high/xhigh only for the
 hardest verify and judge stages.
 
+**Two halves, one rubric.** This table is applied twice. At **plan time**
+`stepwise-delivery` records a per-step projection as `model_tier` in
+`workflow.json` — a budget forecast the human sees at the Phase 2 approval,
+never a licence to downshift, since no `design.md` exists yet for the brief
+test to pass. At **dispatch time** it picks tier *and* effort per subagent,
+which may differ from the step's projection: one step can fan out to several
+dispatches at different tiers.
+
 **Guardrails.** Recommend tiers, not just names. When uncertain, **omit the
 model override and inherit the session model** — that's what the dispatch tools
 do anyway. You cannot switch your own model: recommend it with its *why* and
