@@ -29,6 +29,10 @@ A `plan.md` already exists? Work on it, don't replace it:
 - **Review** it against this skill: is the Goal testable? Is every acceptance
   criterion objectively checkable? Does every step trace to the Required
   Output? Report exactly what fails and propose the minimal fix.
+  **Dispatch the read-only `plan-critic` agent for this pass rather than
+  self-reviewing** — the thread that wrote the plan is its worst reviewer, and
+  a separate context has no authorship to defend. It returns findings with
+  minimal fixes; you and the human decide which to apply.
 - **Amend** when scope genuinely changed: update Goal / Required Output /
   Steps deliberately and log the *why* in `decisions.json`. Step numbers
   never change once assigned — insert a mid-list step with a letter suffix

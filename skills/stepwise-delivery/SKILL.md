@@ -41,6 +41,8 @@ requirements, and design are actually explored.
 **Phase 1 — Contract.** Write the master `plan.md`: a testable `# Goal`, a
 concrete `# Required Output`, then the ordered `# Steps`.
 → `authoring-the-master-plan`. No steps until Goal + Required Output are nailed.
+Then critique the contract before it hardens — dispatch `plan-critic`, whose
+findings are advisory; the human decides which to apply.
 
 **Phase 2 — Scaffold (step 0).** Stand up the skeleton once:
 → `secret-safe-commits` (`.gitignore` + `.env.example` **before the first commit**),

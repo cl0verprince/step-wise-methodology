@@ -29,9 +29,54 @@
   `uat-runner` moved to the fast tier: acceptance criteria are already required
   to be command-checkable, so running them is an exact procedure. It now
   reports `UNCHECKABLE` rather than guessing.
-- **Cast index template** — `.claude/agents/README.md`, carrying the tier
-  reasoning frontmatter has nowhere to put; update it in the same change as
-  the role.
+- **Cast index template** — carrying the tier reasoning frontmatter has nowhere
+  to put; update it in the same change as the role. The invariant is *the index
+  sits beside the cast*: `.claude/agents/README.md` for a project's own roles,
+  `agents/README.md` for a plugin that publishes them. Either way it carries no
+  frontmatter, or a loader would offer the index itself as a phantom role.
+- **This repo now keeps its own cast index** (`agents/README.md`) instead of
+  only shipping the template — it published two agents and had no cast list,
+  which is the rule contradicting itself. **And the casting rule is enforced**:
+  `test_cast_index_lists_every_shipped_agent_and_nothing_else` checks parity in
+  both directions, that each Tier cell names a tier rather than a raw model
+  name, and that the File cell resolves;
+  `test_free_roaming_roles_carry_the_decision_trail` checks a role the index
+  calls free-roaming actually has Decisions / Open threads / Next action in its
+  definition. It keys on `free-roaming`, not on Frontier — `pipeline-architect`
+  is frontier *and* bounded, and a biconditional on tier would force a trail
+  into it that it correctly doesn't have.
+- **`plan-critic`** — the free-roaming path had been documented and never
+  exemplified; both shipped agents were bounded/procedural. It reads `plan.md`
+  and asks whether the Goal is testable, whether the Required Output would
+  actually satisfy it, and whether every step traces — each finding with its
+  minimal fix. The general rule it demonstrates: **a plugin can ship a
+  free-roaming role only when the discipline it embodies is the methodology
+  itself.** A domain discipline (economist, game designer) has no universal
+  input and a project-specific Boundary; a methodology discipline inherits both
+  from the plugin. It carves out the structural half of plan review explicitly
+  — headings and bullet counts are command-checkable and belong to a linter —
+  or the role would collapse into one wearing a persona.
+- **Casting reference** (`agentic-step-execution/references/casting-disciplines.md`)
+  — the method for casting any discipline, then six worked examples for the six
+  the skill names. **All four pillars appear in every entry and none is
+  complete in any entry**, because the discipline supplies one half and the
+  assignment supplies the other. Anti-copy-paste is structural, not a
+  disclaimer: it addresses the *caster* in the interrogative, so pasting an
+  entry into an agent file yields questions addressed to nobody; the lens is
+  over-supplied ("carry two or three") so verbatim transfer is visibly wrong;
+  and it is one file, never a directory of per-discipline files that are one
+  `mv` from being agent definitions. Read on demand — it is not inlined into
+  `SKILL.md`, and a test pins that.
+  **Kill criteria**, so this stays checkable: (a) an agent definition turns up
+  containing a sentence lifted verbatim from it — `test_no_verbatim_transfer…`
+  catches this inside the repo, and one sighting outside is the signal;
+  (b) entries grow past the six the doctrine names, which
+  `test_reference_covers_exactly_the_doctrine_disciplines` blocks without a
+  doctrine edit first; (c) anyone calls it "the persona library" — the name
+  people reach for is the honest indicator of how they're using it. If the
+  method section ever shrinks to a preamble while entries multiply, it has
+  become the failure it was built to prevent and should be deleted, not
+  repaired.
 - **`decisions.json` is the fifth state file**, not a footnote. The README
   called the state model "four files" and listed it parenthetically; Phase R
   never read it, and `adopting-existing-projects` never created it — so a

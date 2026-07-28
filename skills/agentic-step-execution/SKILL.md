@@ -16,7 +16,7 @@ Agents readily invent ad-hoc, non-loadable locations for a role they will reuse 
 - **Reusable workflow scripts → `workflows/`.**
 - **The save rule:** save an agent role when it will be used **more than once** (a recurring `uat-runner`, `step-implementer`, `reviewer`). A genuinely single-use dispatch stays **inline** — don't clutter the repo, and don't ask each time; the >1× rule decides.
 - **The reuse rule:** before creating a role, check `.claude/agents/` — if it already exists, **load and dispatch it as-is**; edit it only when the step's contract actually changed. Never mint a `uat-runner-2`.
-- **The casting rule:** `.claude/agents/README.md` is the project's **cast list** — one row per role: tier + *why*, and where it's used. Frontmatter stays authoritative for `model` / `tools` / `description`; the index carries the reasoning frontmatter has nowhere to put. Add or retire a role → update the index **in the same change** (`craftsmanship-bar`'s docs-with-code rule, applied to the cast). Start from `templates/agents-README.md`.
+- **The casting rule:** the cast list sits **beside the cast** — `.claude/agents/README.md` for a project's own roles, `agents/README.md` for a plugin that publishes them. One row per role: tier + *why*, and where it's used. Frontmatter stays authoritative for `model` / `tools` / `description`; the index carries the reasoning frontmatter has nowhere to put. Add or retire a role → update the index **in the same change** (`craftsmanship-bar`'s docs-with-code rule, applied to the cast). Start from `templates/agents-README.md`. The index itself carries no frontmatter — it shares a directory with agent definitions, and a loader registers anything with a `name` + `description` block.
 
 ## Model fit — which tier for which assignment
 Handing work to a cheaper model saves real money, and picking the tier by vibe
@@ -98,6 +98,14 @@ So: persona is the headline, and these four are the contract.
 - **Standards** — its discipline's own rigor, stated (a data scientist states assumptions and confidence; a PM states the user problem before any solution).
 - **Boundary** — what it must not do (a PM role doesn't write the code; a QA role doesn't fix the bug it found).
 
+Casting a discipline you don't cast often? `references/casting-disciplines.md`
+works those four pillars through six disciplines — and, first, the method for
+the ones it doesn't cover, which is most of them. **Nothing in it is a role
+definition.** Every pillar there arrives half-written on purpose: the
+discipline supplies one half, your assignment supplies the other, and the
+second half is the casting. Read it to cast; a pillar you pasted is a pillar
+you didn't fill.
+
 **Its output is advisory and cannot clear a gate.** `uat-runner` returns
 PASS/FAIL a human can re-check against criteria; an economist returns judgment
 nobody can re-run. That makes a well-cast persona's confident wrong answer the
@@ -138,7 +146,8 @@ knowing, not every judgment call the agent narrates.
 - Downshifting to Fast when the brief doesn't exist yet — write the spec, don't lower the model
 - A fast dispatch whose brief doesn't name the docs it must keep in sync
 - Recommending a tier without its *why*, or a uniform fleet chosen by habit
-- A recurring role added to `.claude/agents/` without a row in the cast index
+- A recurring role added to `.claude/agents/` (or a plugin's `agents/`) without a row in the cast index
 - A role that stops at the persona line — name it, then cash it out into lens, artifact, standards, boundary
+- An agent definition with a sentence lifted verbatim from `references/casting-disciplines.md` — that file supplies the discipline's half; if none of the text is yours, the casting hasn't happened
 - A free-roaming role returning conclusions with no decisions, no ruled-out alternatives, and nothing to resume from
 - An agent decision logged as if it were the human's — provisional judgment must not read as binding
