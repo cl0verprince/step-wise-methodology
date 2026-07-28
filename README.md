@@ -29,6 +29,20 @@ Language-agnostic. Efficient by design (skills load only when their concern is a
 | `context-meter` | showing context usage, time-to-red, turns, duration, and cost as a traffic light in the Claude Code status line |
 | `session-handoff` | context is running high — write a tight `HANDOFF.md` to resume in a fresh session |
 
+## Agents it ships
+
+Three agent roles load by name once the plugin is installed — no copying into
+`.claude/agents/`. The cast index at [`agents/README.md`](agents/README.md)
+carries the reasoning frontmatter has nowhere to put: why each sits at its tier.
+
+| Role | Tier | Does |
+|---|---|---|
+| `uat-runner` | Fast | runs a step's acceptance test and reports `PASS` / `FAIL` / `UNCHECKABLE` per criterion |
+| `pipeline-architect` | Frontier | reads `plan.md`, classifies the deliverable, proposes the archetype, gate set, and maturity level |
+| `plan-critic` | Frontier, free-roaming | critiques `plan.md` — is the Goal testable, would the Required Output satisfy it, does every step trace — each finding with its minimal fix |
+
+All three are read-only and advisory: they report, and the human clears the gate.
+
 ## Project state model
 
 A step-wise project's durable state is five small root files, each owning exactly one concern:

@@ -13,6 +13,13 @@ import yaml
 REPO = Path(__file__).resolve().parent.parent
 SKILLS = sorted(p for p in (REPO / "skills").iterdir() if p.is_dir())
 
+# One source of truth for "what is a shipped agent", so the README exclusion
+# cannot drift between the tests that glob this directory.
+AGENTS = sorted(p for p in (REPO / "agents").glob("*.md") if p.name != "README.md")
+CAST_INDEX = REPO / "agents" / "README.md"
+TIERS = ("**Frontier**", "**Mid**", "**Fast**")
+MODEL_NAMES = ("opus", "sonnet", "haiku", "fable")
+
 CANONICAL_STATUSES = ["done", "in_progress", "awaiting_approval", "pending"]
 
 
@@ -20,6 +27,24 @@ def _frontmatter(skill_md: Path) -> str:
     text = skill_md.read_text(encoding="utf-8")
     assert text.startswith("---\n"), f"{skill_md}: no frontmatter opener"
     return text.split("---")[1]
+
+
+def _cast_rows(index_md: Path) -> list:
+    """The cast index's five-column table, as rows of stripped cells.
+
+    Header, separator and any non-five-column line are skipped, so the prose
+    around the table stays free-form. Cell text must not contain a literal `|`.
+    """
+    rows = []
+    for line in index_md.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if len(cells) != 5 or cells[0] == "Role" or set(cells[0]) <= set("-: "):
+            continue
+        rows.append(cells)
+    return rows
 
 
 def test_every_skill_has_valid_frontmatter():
@@ -169,9 +194,9 @@ def test_no_stale_model_bans():
 
 def test_plugin_agents_have_valid_frontmatter():
     """Shipped agents must be loadable: name matches file, model is a known tier."""
-    agents = sorted((REPO / "agents").glob("*.md"))
+    agents = AGENTS
     assert agents, "no plugin agents found"
-    tiers = {"opus", "sonnet", "haiku", "fable"}
+    tiers = set(MODEL_NAMES)
     for agent_md in agents:
         fm = _frontmatter(agent_md)
         name = re.search(r"^name: ([a-z0-9-]+)$", fm, re.M)
@@ -187,14 +212,103 @@ def test_plugin_agents_have_valid_frontmatter():
         )
 
 
+def test_cast_index_is_not_loadable_as_an_agent():
+    """The index lives in an agent-loader directory and must not register as one.
+
+    A loader builds an agent from `name` + `description` frontmatter, so an
+    index carrying none is skipped rather than offered as a phantom role.
+    """
+    assert CAST_INDEX.exists(), "agents/README.md — the cast index — is missing"
+    text = CAST_INDEX.read_text(encoding="utf-8")
+    assert not text.startswith("---"), (
+        "cast index opens with frontmatter — a loader would register it as an agent"
+    )
+    for field in ("name:", "description:", "model:", "tools:"):
+        assert not re.search(rf"^{re.escape(field)}", text, re.M), (
+            f"cast index has a top-level `{field}` line — it reads as agent frontmatter"
+        )
+
+
+def test_cast_index_lists_every_shipped_agent_and_nothing_else():
+    """The casting rule, enforced: a role and its row change in the same commit.
+
+    This was prose, and nothing checked it — which is exactly how a cast index
+    goes stale one role at a time. `agents/README.md` is the publisher's copy
+    of the list the template describes for consuming projects.
+    """
+    rows = _cast_rows(CAST_INDEX)
+    assert rows, "cast index has no role rows"
+
+    listed = {}
+    for cells in rows:
+        match = re.fullmatch(r"`([a-z0-9-]+)`", cells[0])
+        assert match, f"Role cell {cells[0]!r} must be a single `backticked-name`"
+        assert match.group(1) not in listed, f"duplicate row for {match.group(1)}"
+        listed[match.group(1)] = cells
+
+    shipped = {p.stem for p in AGENTS}
+    assert set(listed) == shipped, (
+        f"cast index out of sync — missing rows: {sorted(shipped - set(listed))}; "
+        f"rows for no such agent: {sorted(set(listed) - shipped)}"
+    )
+
+    for role, (_role, file_cell, tier_cell, _logs, used_by) in listed.items():
+        path = file_cell.strip("`")
+        assert (REPO / path).is_file(), f"{role}: File cell '{path}' does not exist"
+        assert Path(path).stem == role, f"{role}: File cell points at '{path}'"
+        assert any(t in tier_cell for t in TIERS), (
+            f"{role}: Tier cell names no tier from the Model fit rubric"
+        )
+        assert not any(m in tier_cell.lower() for m in MODEL_NAMES), (
+            f"{role}: Tier cell names a raw model — record the tier; "
+            "frontmatter is authoritative for `model`"
+        )
+        assert used_by, f"{role}: no 'Used by'"
+
+
+def test_free_roaming_roles_carry_the_decision_trail():
+    """Red flag: a free-roaming role returning conclusions with nothing to
+    resume from. The index's Tier cell is where a role declares itself
+    free-roaming; this checks the declaration is backed by the file.
+
+    Keyed on `free-roaming`, deliberately not on Frontier: `pipeline-architect`
+    is Frontier and logs decisions, but is bounded/procedural and correctly has
+    no three-section trail. The doctrine's dichotomy is fast-and-bounded vs
+    frontier-and-free-roaming; a biconditional on tier would force scope creep
+    into a shipped agent.
+    """
+    for role, file_cell, tier_cell, logs, _used in _cast_rows(CAST_INDEX):
+        logs = logs.lower()
+        assert logs.startswith(("yes", "no")), (
+            f"{role}: 'Logs decisions?' must start with yes or no"
+        )
+        if "free-roaming" not in tier_cell.lower():
+            if "**Fast**" in tier_cell:
+                assert logs.startswith("no"), (
+                    f"{role}: a fast role's decisions were made in its brief"
+                )
+            continue
+        assert "**Frontier**" in tier_cell, (
+            f"{role}: free-roaming roles fail the brief test by construction — "
+            "they belong at frontier tier"
+        )
+        assert logs.startswith("yes"), f"{role}: a free-roaming role owes a decision trail"
+        body = (REPO / file_cell.strip("`")).read_text(encoding="utf-8")
+        for section in ("**Decisions**", "**Open threads**", "**Next action**"):
+            assert section in body, (
+                f"{role}: the index declares it free-roaming but its definition "
+                f"has no {section}"
+            )
+
+
 def test_cast_index_template_exists():
     """The casting rule is only enforceable if the index template ships."""
     index = REPO / "skills/agentic-step-execution/templates/agents-README.md"
     assert index.exists(), "cast-index template missing"
     text = index.read_text("utf-8")
     assert "| Role | File | Tier" in text, "cast index has no table header"
-    for shipped in ("uat-runner", "pipeline-architect"):
-        assert shipped in text, f"cast index omits shipped agent {shipped}"
+    for agent in AGENTS:
+        assert agent.stem in text, f"cast index template omits shipped agent {agent.stem}"
 
 
 def test_no_references_to_moved_templates():
@@ -213,3 +327,153 @@ def test_repo_hygiene():
     assert f"## {version}" in (REPO / "CHANGELOG.md").read_text("utf-8"), (
         f"CHANGELOG.md has no entry for current version {version}"
     )
+
+
+# ---------------------------------------------------------------- casting reference
+
+REFERENCE = REPO / "skills/agentic-step-execution/references/casting-disciplines.md"
+CASTING_SKILL = REPO / "skills/agentic-step-execution/SKILL.md"
+
+# The six the doctrine itself names. Pinned here so a seventh entry costs a
+# doctrine edit first — that is what stops the reference growing into a library.
+DOCTRINE_DISCIPLINES = (
+    "product manager", "economist", "data scientist",
+    "game designer", "3D modeller", "exploratory QA",
+)
+ENTRY_FIELDS = (
+    "**Cast one when**", "**Standing questions**", "**Rigor it owes**",
+    "**Where this discipline forks**", "**Shapes its output can take**",
+    "**What it must not do**", "**Slop signature**",
+)
+PILLAR_GLOSSES = ("the lens", "the standards", "the artifact", "the boundary")
+
+
+def _entry_sections(text: str) -> dict:
+    """Every `## ` section except the method one, as {heading: body}."""
+    sections, heading, buf = {}, None, []
+    for line in text.splitlines():
+        if line.startswith("## "):
+            if heading is not None:
+                sections[heading] = "\n".join(buf)
+            heading, buf = line[3:].strip(), []
+        elif heading is not None:
+            buf.append(line)
+    if heading is not None:
+        sections[heading] = "\n".join(buf)
+    return {h: b for h, b in sections.items() if not h.lower().startswith("the method")}
+
+
+def _shingles(text: str, n: int = 8) -> set:
+    words = re.findall(r"[a-z0-9]+", text.lower())
+    return {tuple(words[i:i + n]) for i in range(len(words) - n + 1)}
+
+
+def test_casting_reference_exists_and_is_linked():
+    """A pointer outside the `## Role casting` section is a pointer nobody
+    reaches at the moment they are actually casting a role."""
+    assert REFERENCE.exists(), "casting reference missing"
+    text = CASTING_SKILL.read_text(encoding="utf-8")
+    start = text.index("## Role casting")
+    end = text.find("\n## ", start + 1)
+    section = text[start:end if end != -1 else len(text)]
+    assert "references/casting-disciplines.md" in section, (
+        "the casting reference is not linked from inside the Role casting section"
+    )
+
+
+def test_casting_reference_is_not_shaped_like_an_agent_definition():
+    """The whole thesis, as an assertion: this is a reference, not a template.
+
+    Fails the day someone 'helpfully' regularises the entries into the shape of
+    a system prompt — which is the exact copy-paste path the design prevents.
+    """
+    text = REFERENCE.read_text(encoding="utf-8")
+    assert not text.startswith("---"), "reference opens with frontmatter"
+    for field in ("name:", "model:", "description:", "tools:"):
+        assert not re.search(rf"^{re.escape(field)}", text, re.M), (
+            f"reference has a top-level `{field}` line — that is agent frontmatter"
+        )
+    assert not re.search(r"^You are ", text, re.M), (
+        "reference addresses an agent — it must address the caster"
+    )
+    for marker in ("**Do:**", "**Report**", "**Inputs**", "**Never**"):
+        assert marker not in text, (
+            f"reference uses agent-definition section marker {marker}"
+        )
+
+
+def test_reference_covers_exactly_the_doctrine_disciplines():
+    """No extras: growing the catalog costs a doctrine edit first."""
+    # Whitespace-normalised because the doctrine's list wraps mid-name across
+    # two lines; a raw substring check passes only by coincidence.
+    doctrine = re.sub(r"\s+", " ", CASTING_SKILL.read_text(encoding="utf-8"))
+    for name in DOCTRINE_DISCIPLINES:
+        assert name in doctrine, f"SKILL.md no longer names the discipline '{name}'"
+    entries = {h.lower() for h in _entry_sections(REFERENCE.read_text(encoding="utf-8"))}
+    assert entries == {d.lower() for d in DOCTRINE_DISCIPLINES}, (
+        f"reference entries {sorted(entries)} != doctrine's list "
+        f"{sorted(d.lower() for d in DOCTRINE_DISCIPLINES)}"
+    )
+
+
+def test_every_entry_leaves_the_assignment_half_open():
+    """An entry with no question in it has been finished — which makes it a
+    role definition, which is the thing this file must never contain."""
+    for heading, body in _entry_sections(REFERENCE.read_text(encoding="utf-8")).items():
+        for field in ENTRY_FIELDS:
+            assert field in body, f"{heading}: missing field {field}"
+        for gloss in PILLAR_GLOSSES:
+            assert gloss in body, f"{heading}: no '{gloss}' pillar gloss"
+        assert body.count("?") >= 2, (
+            f"{heading}: fewer than two caster-directed questions — the "
+            "incompleteness is what stops it being pasted as a role"
+        )
+
+
+def test_method_precedes_the_worked_examples():
+    """Ordering is the non-exhaustiveness mechanism, so pin it."""
+    text = REFERENCE.read_text(encoding="utf-8")
+    method = text.index("## The method")
+    first_entry = min(text.index(f"\n## {h}") for h in _entry_sections(text))
+    assert method < first_entry, "the worked examples precede the method"
+    opening = text[:600]
+    assert "not a persona library" in opening
+    assert "no entry here is a role definition" in opening
+
+
+def test_no_verbatim_transfer_from_reference_into_shipped_agents():
+    """A template is meant to leave fingerprints on the artifact; a reference
+    is not. The positive control keeps the metric from going vacuous."""
+    control = _shingles((REPO / "skills/agentic-step-execution/templates"
+                         / "agent-definition.md").read_text(encoding="utf-8"))
+    control &= _shingles((REPO / "agents/uat-runner.md").read_text(encoding="utf-8"))
+    assert control, "positive control empty — the shingler is broken, not the prose"
+
+    reference = _shingles(REFERENCE.read_text(encoding="utf-8"))
+    for agent in AGENTS:
+        shared = reference & _shingles(agent.read_text(encoding="utf-8"))
+        assert not shared, (
+            f"{agent.name} shares wording with the casting reference: "
+            f"{sorted(' '.join(s) for s in shared)[:2]} — the reference supplies "
+            "the discipline's half; point at SKILL.md rather than restating it"
+        )
+
+
+def test_no_seniority_inflation_in_casting_material():
+    """SKILL.md bans it in prose; this makes the ban checkable."""
+    banned = ("world-class", "world class", "years of experience", "20 years",
+              "top firms", "seasoned", "renowned", "expert-level", "10x")
+    for path in [REFERENCE, *AGENTS]:
+        text = path.read_text(encoding="utf-8").lower()
+        for phrase in banned:
+            assert phrase not in text, f"{path.name}: seniority inflation '{phrase}'"
+
+
+def test_reference_is_not_inlined_into_skill_md():
+    """Progressive disclosure: the catalog is read on demand, not on every load."""
+    text = CASTING_SKILL.read_text(encoding="utf-8")
+    for label in ("Standing questions", "Slop signature", "Rigor it owes"):
+        assert label not in text, (
+            f"SKILL.md inlines the reference's '{label}' field — keep it in "
+            "references/, which is only read when someone is casting"
+        )

@@ -54,12 +54,20 @@ make it.
 Ships with the plugin (already loadable, no copying needed):
   uat-runner          — runs a step's UAT, reports pass/fail        (fast)
   pipeline-architect  — classifies the deliverable, proposes CI/CD  (frontier)
+  plan-critic         — critiques plan.md for Goal↔Required-Output
+                        coherence                    (frontier, free-roaming)
 Use this skeleton for project-specific roles only. Save one when it will be
-used more than once; add a row to `.claude/agents/README.md` in the same change.
+used more than once; add a row to the cast index in the same change. The index
+sits beside the cast: `.claude/agents/README.md` for a project's own roles,
+`agents/README.md` when you're authoring a plugin that publishes them.
 
 Casting test before you save it: name the role, then cash it out. If you can't
 say what the persona makes this agent look at and produce, it hasn't started
 working yet — fill in the lens, the artifact, the standards, and the boundary.
 (The role noun carries real priors; "world-class" and "20 years' experience"
 carry none. Keep the first, drop the second.)
+
+Casting a discipline you don't cast often →
+`agentic-step-execution/references/casting-disciplines.md` (worked examples;
+not role definitions — every pillar there is half-written on purpose).
 -->
