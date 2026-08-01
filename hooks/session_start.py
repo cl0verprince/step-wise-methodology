@@ -10,13 +10,18 @@ this makes the harness keep them instead:
    token count — only the human sees the context-meter. If the meter was never
    configured, the handoff cue never fires and the whole context discipline
    silently does not exist, with nothing detecting that.
+3. "Let's build X" in an empty directory should route through
+   `stepwise-delivery` (Phase 0 framing before any file). With no `plan.md`
+   to trigger on, nothing restores that routing after a fresh start or a
+   compaction — so a **greenfield** directory gets a one-line routing nudge.
 
-Both nudges are gated on the project actually being step-wise (`plan.md` or
-`workflow.json` present). Ungated, the statusLine nudge fires in every
+The setup nudges are gated on the project actually being step-wise (`plan.md`
+or `workflow.json` present). Ungated, the statusLine nudge fires in every
 unrelated directory on every session start, forever, with no way to dismiss
-it. A Phase-0 project has no `plan.md` yet and so gets no nudge; that is
-intended — it fires at Phase 1, and Phase 2 is where context-meter setup
-belongs anyway.
+it. Phase-1-and-later is also where those nudges belong: Phase 2 is where
+context-meter setup happens anyway. The greenfield nudge is gated the other
+way — it fires only when the directory has no visible content yet, so an
+*established* project that isn't step-wise still gets total silence.
 
 Contract (verified against the Claude Code plugin-hooks reference):
   stdin  — JSON with `cwd`, `source`, `session_id`, ...
@@ -170,6 +175,29 @@ def _has_status_line(root: Path) -> bool:
     return False
 
 
+# A repo is born with these; their presence alone doesn't make it a project.
+GREENFIELD_ALLOWED = {
+    "readme", "readme.md", "readme.txt", "license", "license.md", "license.txt",
+}
+
+
+def _is_greenfield(root: Path) -> bool:
+    """No visible content yet — the Phase 0 shape.
+
+    Dotfiles don't count (a fresh `git init` or a `.claude/` dir is still
+    greenfield), and neither does a lone README or LICENSE. Anything else
+    visible means an established project, where this plugin stays silent
+    unless the project is step-wise.
+    """
+    try:
+        return all(
+            entry.name.startswith(".") or entry.name.lower() in GREENFIELD_ALLOWED
+            for entry in root.iterdir()
+        )
+    except OSError:
+        return False
+
+
 def _has_origin(root: Path) -> bool:
     """Read .git/config directly — no subprocess, per this hook's guarantees.
 
@@ -227,6 +255,16 @@ def build_context(root: Path) -> str:
         )
 
     if not state and not gaps:
+        if _is_greenfield(root):
+            # The routing that superpowers solved with a full bootstrap dump,
+            # scaled to one suggestion: enough to put the orchestrator in
+            # reach when "build X" arrives, cheap enough to spend every time.
+            return (
+                "Greenfield directory (no plan.md yet). If the human asks to "
+                "build something here, `stepwise-delivery` drives it: Phase 0 "
+                "frames the what and why (`framing-the-project`) with the "
+                "human before any file, scaffold, or code exists."
+            )
         return ""
 
     out = []

@@ -52,6 +52,17 @@ step-wise skill is now invoked by its own name, so nothing double-triggers.
   local-merge option instead of failing the push), the integration choice
   is logged to `decisions.json`, and the release tag stays the human's
   lever per `pipeline-architect`.
+- **The session bootstrap, scaled to the house doctrine.** Superpowers'
+  routing came from an unconditional SessionStart dump of its
+  using-superpowers skill into every session. The internalized version is
+  one gated suggestion: a **greenfield** directory (no visible content
+  beyond a README/LICENSE — a fresh `git init` still counts) gets a
+  one-line nudge routing "build X" to `stepwise-delivery` / Phase 0
+  framing. Established non-step-wise projects keep total silence, step-wise
+  projects already get the Phase R state restore, and the
+  `startup|resume|clear|compact` matcher means the nudge survives
+  compaction — the part of the superpowers mechanism actually worth
+  keeping.
 - Not internalized, deliberately: `writing-plans`/`executing-plans`
   (redundant with `authoring-the-master-plan` + per-step `design.md` + the
   slice loop) and the visual companion (orthogonal to the methodology).
