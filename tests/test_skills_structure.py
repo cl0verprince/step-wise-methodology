@@ -568,3 +568,28 @@ def test_adopted_projects_get_no_retroactive_tier():
     """A tier for work already done is fiction — the projection is a forecast."""
     adopt = (REPO / "skills/adopting-existing-projects/SKILL.md").read_text("utf-8")
     assert "model_tier" in adopt, "Adopt mode says nothing about the tier field"
+
+
+# ------------------------------------------- internalized methodology skills
+
+def test_framing_is_wired_in():
+    """Phase 0 and Rebuild both route to the in-house framing skill, and the
+    skill itself terminates in the contract, never in implementation.
+
+    The terminal-state pin matters because the observed failure mode (upstream,
+    in the skill this one adapts) was agents jumping from an approved design
+    straight to an implementation skill.
+    """
+    framing = (REPO / "skills/framing-the-project/SKILL.md").read_text("utf-8")
+    delivery = (REPO / "skills/stepwise-delivery/SKILL.md").read_text("utf-8")
+    adopt = (REPO / "skills/adopting-existing-projects/SKILL.md").read_text("utf-8")
+
+    assert "framing-the-project" in delivery, "Phase 0 does not route to the skill"
+    assert "framing-the-project" in adopt, "Rebuild mode does not route to the skill"
+
+    assert "authoring-the-master-plan" in framing, "no terminal state"
+    assert "Terminal state" in framing, "terminal state not stated as a rule"
+    assert "decisions.json" in framing, "the frame's decisions never reach the why-log"
+    assert "hard gate" in framing.lower(), "the no-implementation gate is missing"
+    # The frame feeds the five files; it must not invent a sixth.
+    assert "sixth file" in framing, "state-model discipline not stated"

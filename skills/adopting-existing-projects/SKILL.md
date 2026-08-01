@@ -92,7 +92,7 @@ time, each human-approved:
 normally, and its never-re-scaffold rule protects the structures you mapped.
 
 ## 5. Rebuild — re-engineer (double-confirmed only)
-Treat it as a new step-wise project: `superpowers:brainstorming` → a fresh
+Treat it as a new step-wise project: `framing-the-project` → a fresh
 contract (`authoring-the-master-plan`) → `stepwise-delivery` **Phases 2–4**
 on the rebuild branch (the survey already served as Phase 0's exploration;
 Phase R doesn't re-fire — you are already inside the adoption decision).

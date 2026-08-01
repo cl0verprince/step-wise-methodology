@@ -35,8 +35,9 @@ predates the methodology — → `adopting-existing-projects` (survey it, then
 the human chooses ride / adopt / rebuild).
 
 **Phase 0 — Frame.** Before any file exists, settle *what* and *why*.
-→ `superpowers:brainstorming` (required). Do not skip to planning until intent,
-requirements, and design are actually explored.
+→ `framing-the-project` (required). Do not skip to planning until intent,
+requirements, and design are actually explored — and its hard gate holds:
+no file, scaffold, or code until the human approves the frame.
 
 **Phase 1 — Contract.** Write the master `plan.md`: a testable `# Goal`, a
 concrete `# Required Output`, then the ordered `# Steps`.
