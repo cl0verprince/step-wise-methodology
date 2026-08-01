@@ -63,7 +63,7 @@ is the **canonical step status**: mark the step `in_progress` when it starts,
 never carries progress markers.
 1. Write the step's `stepN_name/design.md` (traces to the Required Output).
 2. Build the slice — solo, or via `agentic-step-execution` when independent
-   slices fan out. Implement test-first (`superpowers:test-driven-development`).
+   slices fan out. Implement test-first (`test-first-discipline`).
    **Re-check the step's recorded `model_tier` against the brief test** now
    that item 1's `design.md` exists — this is where a projection becomes, or
    fails to become, a licence (see **Model policy**); the user runs `/model`.

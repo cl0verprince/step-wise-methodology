@@ -593,3 +593,45 @@ def test_framing_is_wired_in():
     assert "hard gate" in framing.lower(), "the no-implementation gate is missing"
     # The frame feeds the five files; it must not invent a sixth.
     assert "sixth file" in framing, "state-model discipline not stated"
+
+
+def test_tdd_iron_law_has_one_home():
+    """The Iron Law lives in test-first-discipline; everyone else points at it.
+
+    Same shape as the model-rubric one-home rule: the moment two files carry
+    the law, they drift, and the softer copy wins by being read first.
+    """
+    IRON_LAW = "NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST"
+    homes = [
+        d.name for d in SKILLS
+        if IRON_LAW in (d / "SKILL.md").read_text(encoding="utf-8")
+    ]
+    assert homes == ["test-first-discipline"], (
+        f"Iron Law homes: {homes} — expected exactly test-first-discipline"
+    )
+
+    delivery = (REPO / "skills/stepwise-delivery/SKILL.md").read_text("utf-8")
+    pipeline = (REPO / "skills/pipeline-architect/SKILL.md").read_text("utf-8")
+    assert "test-first-discipline" in delivery, "Phase 3 does not point at the skill"
+    assert "test-first-discipline" in pipeline, "the unit-test gate row lost its pointer"
+
+    tdd = (REPO / "skills/test-first-discipline/SKILL.md").read_text("utf-8")
+    # The two moves that make the skill fit the methodology, not just restate TDD:
+    assert "UAT" in tdd, "the UAT-is-not-a-substitute boundary is missing"
+    assert "characterization" in tdd.lower(), (
+        "the adopted-project golden-master exception is missing — without it "
+        "the Iron Law contradicts adopting-existing-projects' safety net"
+    )
+
+
+def test_honest_tests_reference_is_linked_not_inlined():
+    """Progressive disclosure, same pattern the casting reference is held to."""
+    ref = REPO / "skills/test-first-discipline/references/writing-honest-tests.md"
+    assert ref.exists(), "writing-honest-tests reference missing"
+    skill = (REPO / "skills/test-first-discipline/SKILL.md").read_text("utf-8")
+    assert "references/writing-honest-tests.md" in skill, "reference not linked"
+    for label in ("mutation check", "Mirror real data"):
+        assert label.lower() not in skill.lower(), (
+            f"SKILL.md inlines the reference's '{label}' material — keep it in "
+            "references/, read when someone is writing tests"
+        )

@@ -73,7 +73,7 @@ already enforces:
 | Gate | Backstops | Runs on |
 |---|---|---|
 | Secret scan (`gitleaks`) | `secret-safe-commits` | every push/PR |
-| Unit tests (fast suite, `tests/unit/`) | TDD red/green (`superpowers:test-driven-development`) | every push/PR |
+| Unit tests (fast suite, `tests/unit/`) | TDD red/green (`test-first-discipline`) | every push/PR |
 | Conductor reproduce | `deterministic-conductors` — same inputs + config → same output | every push/PR |
 | UAT / SIT (`tests/uat`, `tests/sit`) | the step approval gates | every push/PR |
 | Lint + format check | `craftsmanship-bar` | every push/PR |
