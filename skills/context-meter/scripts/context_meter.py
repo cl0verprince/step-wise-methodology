@@ -3,7 +3,7 @@
 Reads the status-line JSON on stdin (documented at
 https://code.claude.com/docs/en/statusline.md) and prints ONE compact line:
 
-    🟡 71% (142k/200k) · red ~35m · opus · main · step 3/7 · 23 turns · 1h42m · $0.42 · $0.25/h ↺1
+    🟡 71% (142k/200k) · red ~35m · opus · main · step 3/7 · 23 turns · 1h42m · Σ 3.4M · $0.42 · $0.25/h ↺1
 
 - Traffic light 🟢/🟡/🔴 for how full the context window is right now (the
   red line adapts to the compaction point actually observed on this machine).
@@ -17,6 +17,10 @@ https://code.claude.com/docs/en/statusline.md) and prints ONE compact line:
   subprocess), and the current step from workflow.json when present.
 - "23 turns · 1h42m" — exchanges (real user prompts) and session runtime,
   from the transcript JSONL.
+- "Σ 3.4M" — total tokens burned this session (input + cache creation +
+  cache reads + output, summed across every API call in the transcript,
+  deduplicated per assistant message). The gauge on the left is the *window*
+  — it drops at compaction; Σ only ever grows.
 - "$0.42 · $0.25/h" — session cost and its burn rate (once the session is
   10+ minutes old), when the payload carries a cost block.
 - "↺1" — context compactions detected this session.
@@ -40,6 +44,7 @@ Usage (wire into settings.json, see the skill's SKILL.md):
 """
 import json
 import os
+import re
 import sys
 import tempfile
 import time
@@ -299,14 +304,27 @@ def _red_eta(samples: list, used_tokens: int, window: int, red_pct: float) -> fl
     return tokens_to_red / (growth_total / span_eff)
 
 
+# Usage fields on an assistant line. The leading quote keeps "input_tokens"
+# from matching inside "cache_…_input_tokens"; \s* tolerates pretty-printing.
+_USAGE_RE = re.compile(
+    rb'"(?:input_tokens|cache_creation_input_tokens'
+    rb'|cache_read_input_tokens|output_tokens)":\s*(\d+)'
+)
+_MSG_ID_RE = re.compile(rb'"id":\s*"(msg_[^"]+)"')
+
+
 def _tally_transcript(state: dict, transcript_path: str) -> None:
-    """Incrementally tally turns + session start from the transcript JSONL.
+    """Incrementally tally turns, tokens + session start from the transcript.
 
     Only bytes appended since the stored offset are read; the offset is rewound
     to the start of a trailing half-written line so it is re-read complete next
     tick. A turn = a line with a user type marker but no tool-result payload
-    and no meta flag — substring checks keep this O(new bytes) with no JSON
-    parsing. Errors leave the previous tally untouched.
+    and no meta flag — substring checks keep this O(new bytes), with the one
+    regex pass paid only on assistant lines carrying a usage block. Those
+    lines are also the token tally: all four usage fields summed, counted
+    once per assistant message id (Claude Code writes a multi-block response
+    as several lines repeating the same usage). Errors leave the previous
+    tally untouched.
     """
     if not transcript_path:
         return
@@ -322,6 +340,8 @@ def _tally_transcript(state: dict, transcript_path: str) -> None:
         or t.get("offset", 0) > size          # file was replaced/truncated
     ):
         t = {"path": transcript_path, "offset": 0, "turns": 0, "start": None}
+    t.setdefault("tokens", 0)                 # state written by older meters
+    t.setdefault("last_msg", None)
 
     try:
         with open(transcript_path, "rb") as fh:
@@ -339,6 +359,15 @@ def _tally_transcript(state: dict, transcript_path: str) -> None:
             b'"toolUseResult"' not in line and b'"isMeta":true' not in line
         ):
             t["turns"] += 1
+        elif (
+            (b'"type":"assistant"' in line or b'"type": "assistant"' in line)
+            and b'"usage"' in line
+        ):
+            match = _MSG_ID_RE.search(line)
+            msg_id = match.group(1).decode("ascii", "replace") if match else None
+            if msg_id is None or msg_id != t["last_msg"]:
+                t["tokens"] += sum(int(m) for m in _USAGE_RE.findall(line))
+                t["last_msg"] = msg_id
         if t["start"] is None:
             marker = b'"timestamp":"'
             i = line.find(marker)
@@ -367,7 +396,7 @@ def _session_elapsed(state: dict) -> float | None:
 
 
 def _session_suffix(state: dict, hide: set) -> str:
-    """' · 23 turns · 1h42m' from the tallied transcript state, or ''."""
+    """' · 23 turns · 1h42m · Σ 3.4M' from the tallied transcript state, or ''."""
     t = state.get("transcript") or {}
     parts = []
     if t.get("turns") and "turns" not in hide:
@@ -376,6 +405,8 @@ def _session_suffix(state: dict, hide: set) -> str:
         elapsed = _session_elapsed(state)
         if elapsed is not None:
             parts.append(_fmt_duration(elapsed))
+    if t.get("tokens") and "tokens" not in hide:
+        parts.append(f"Σ {_fmt_tokens(t['tokens'])}")
     return ("".join(f" · {p}" for p in parts)) if parts else ""
 
 
