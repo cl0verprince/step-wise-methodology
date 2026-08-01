@@ -11,7 +11,7 @@ Language-agnostic. Efficient by design (skills load only when their concern is a
 /plugin install step-wise-methodology@stepwise
 ```
 
-> **Recommended companion:** install the [superpowers](https://github.com/obra/superpowers) plugin too. This plugin *composes* its `brainstorming`, `writing-plans`, `test-driven-development`, `dispatching-parallel-agents`, and `subagent-driven-development` skills rather than re-implementing them.
+> **Self-contained:** framing, test-first discipline, subagent fan-out, and branch finishing are built in — no companion plugin required. Several skills adapt ideas from Jesse Vincent's MIT-licensed [superpowers](https://github.com/obra/superpowers) plugin (details in the [CHANGELOG](CHANGELOG.md)); superpowers remains fully compatible alongside, since step-wise invokes its own skills by name.
 
 ## What's inside
 
@@ -19,12 +19,15 @@ Language-agnostic. Efficient by design (skills load only when their concern is a
 |---|---|
 | `stepwise-delivery` *(orchestrator)* | starting a new project or major feature — drives the whole phased, gated workflow |
 | `adopting-existing-projects` | bringing the methodology to a codebase that wasn't built with it — survey first, then the human picks ride / adopt / rebuild |
+| `framing-the-project` | Phase 0 — settling the *what* and *why* with the human before any file exists; no code until the frame is approved |
 | `authoring-the-master-plan` | writing the master `plan.md` (Goal / Required Output / ordered steps) |
+| `test-first-discipline` | writing or changing production code — failing test first, watch it fail, minimal code, watch it pass |
 | `deterministic-conductors` | building the reproducible run-the-pipeline entry point (any language) |
 | `browser-readable-project-docs` | keeping an offline, double-clickable decision log + flow diagram |
 | `secret-safe-commits` | committing — never leak `.env`, keys, or credentials |
 | `craftsmanship-bar` | holding code to clean, reviewable, no-slop, matches-the-docs standards |
-| `agentic-step-execution` | using subagents / parallel workflows to build a step |
+| `agentic-step-execution` | using subagents / parallel workflows to build a step — casting, model tiers, and the full slice-execution loop (workspace, briefs, ledger, bounded fix loop) |
+| `finishing-the-branch` | the work is done and the branch needs a disposition — protection-aware menu: merge, PR, or keep; the human decides |
 | `pipeline-architect` | connecting the repo to GitHub (init → push → branch protection) and deriving the right CI gates from `plan.md` + the pipeline maturity ladder, in approval-gated stages |
 | `context-meter` | showing context usage, time-to-red, turns, duration, and cost as a traffic light in the Claude Code status line |
 | `session-handoff` | context is running high — write a tight `HANDOFF.md` to resume in a fresh session |
@@ -56,6 +59,8 @@ A step-wise project's durable state is five small root files, each owning exactl
 | `HANDOFF.md` | the **volatile last-session memory**, pointing at the rest | `session-handoff` |
 
 `decisions.json` is rendered to `reflection.html` by `browser-readable-project-docs`. It is the only one of the five that a fresh session cannot reconstruct by reading the code: the contract, the status, and the posture are all visible in the artifacts, but *why* an option was rejected exists nowhere else.
+
+(A step built by dispatched slices also gets `.stepwise/<step>/` — git-ignored, self-cleaning per-step scratch for briefs, reports, and the slice ledger. Scratch, not state: it is deleted once the human clears the step's gate, and it is **not** a sixth state file.)
 
 **The re-entry rule:** every skill detects before it creates. If its artifact already exists it reconciles and extends — it never re-scaffolds. Invoked on an existing project, `stepwise-delivery` reads these five files first, reports where the project stands, and resumes at the right phase.
 

@@ -709,6 +709,39 @@ def test_branch_finish_discipline():
     assert "finishing-the-branch" in delivery, "Phase 4 does not route to the skill"
 
 
+def test_no_superpowers_dependency():
+    """The shipped surface never invokes a superpowers skill.
+
+    v0.8.0 internalized the five composed skills; a `superpowers:` reference
+    creeping back in would silently reintroduce the dependency — and the
+    doctrine clashes (two state models, two gate philosophies) that came
+    with it. `docs/` is deliberately out of scope: it is the repo's own
+    build history, which legitimately names the tools that built it. A
+    colon-less mention (the README's attribution) is fine; an invocation
+    is not.
+    """
+    shipped = [
+        *sorted((REPO / "skills").rglob("*.md")),
+        *sorted((REPO / "skills").rglob("*.py")),
+        *sorted((REPO / "agents").glob("*.md")),
+        *sorted((REPO / "hooks").glob("*")),
+        REPO / "README.md",
+    ]
+    for path in shipped:
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8").lower()
+        assert "superpowers:" not in text, (
+            f"{path.relative_to(REPO)}: invokes a superpowers skill — "
+            "the methodology is self-contained as of 0.8.0"
+        )
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    assert "Recommended companion" not in readme, (
+        "README still recommends installing superpowers"
+    )
+    assert "Self-contained" in readme, "README does not state the independence"
+
+
 def test_honest_tests_reference_is_linked_not_inlined():
     """Progressive disclosure, same pattern the casting reference is held to."""
     ref = REPO / "skills/test-first-discipline/references/writing-honest-tests.md"

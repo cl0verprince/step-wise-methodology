@@ -1,6 +1,65 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
+
+### Self-contained: the superpowers dependency is internalized
+The plugin no longer requires (or references) the superpowers plugin. The
+five skills it used to compose are adapted in-house, rewritten around the
+five-file state model — with attribution: the originals are from Jesse
+Vincent's MIT-licensed [superpowers](https://github.com/obra/superpowers)
+plugin (v6.2.0). Both plugins remain fully compatible side by side; each
+step-wise skill is now invoked by its own name, so nothing double-triggers.
+
+- **`framing-the-project`** (from `superpowers:brainstorming`) — the Phase 0
+  hard gate, one-question-at-a-time, scope-check-before-detail, and 2–3
+  approaches each carrying **cost and effectiveness**. Adapted: the terminal
+  state is `authoring-the-master-plan` (not a plan-writing skill of its
+  own), and the frame lands in the state model — Goal/Required Output feed
+  `plan.md`, the chosen approach and its ruled-out alternatives become
+  `decisions.json`'s first binding entries. Dropped: the visual companion,
+  the mandatory spec file (Phase 0 often predates the repo; commits start at
+  Phase 2 behind `secret-safe-commits`).
+- **`test-first-discipline`** (from `superpowers:test-driven-development`) —
+  the Iron Law, delete-it-and-start-over, mandatory verify-RED/verify-GREEN,
+  and the rationalization table, kept nearly whole because discipline skills
+  work by prohibition. Added: UAT is acceptance and never a TDD substitute,
+  and adopted projects' characterization tests are the one named exception.
+  `references/writing-honest-tests.md` carries the test-quality half.
+- **`agentic-step-execution`** absorbs the fan-out mechanics (from
+  `superpowers:subagent-driven-development` and
+  `superpowers:dispatching-parallel-agents`) instead of deferring to them.
+  SKILL.md gains the fan-out rules and the turn-count-beats-token-price
+  economics inside the existing Model fit rubric — one home, still.
+  `references/slice-execution-loop.md` holds the controller loop, adapted to
+  the state model: the workspace is per-**step** (`.stepwise/<step>/`,
+  self-ignoring), the ledger tracks **slices** while `workflow.json` stays
+  the canonical step status, briefs are cut from the step's `design.md`
+  (never `plan.md`, which stays the contract), and the doctrine clash is
+  resolved in one sentence — execution is continuous *across slices*, the
+  human gate *between steps* stands, and nothing in the loop clears it.
+  Kept intact because they were the point: report-file indirection,
+  BASE-never-`HEAD~1`, the two-verdict review, the anti-pre-judging rule,
+  the five-round fix loop with its breaker, park-with-ruling, and the
+  no-silent-discards ledger. The three scripts are ported to stdlib-only
+  Python and behavior-tested. Slice implementers commit per slice (review
+  ranges need real commits); `stepwise-delivery`'s gate section now states
+  the reconciliation — the gate, not the commit count, is the invariant.
+- **`finishing-the-branch`** (from
+  `superpowers:finishing-a-development-branch`) — suite-green-on-this-tree
+  first, the exact three-option menu, discard only via the typed literal
+  `discard`, provenance-based cleanup. Adapted: the menu is
+  **protection-aware** (reads `pipeline.md`; a protected base drops the
+  local-merge option instead of failing the push), the integration choice
+  is logged to `decisions.json`, and the release tag stays the human's
+  lever per `pipeline-architect`.
+- Not internalized, deliberately: `writing-plans`/`executing-plans`
+  (redundant with `authoring-the-master-plan` + per-step `design.md` + the
+  slice loop) and the visual companion (orthogonal to the methodology).
+- `test_no_superpowers_dependency` pins the independence; the new skills'
+  own invariants (Iron Law one home, ledger formats one home, the loop's
+  gate disclaimer, the typed-discard literal) are each pinned in
+  `tests/test_skills_structure.py`, and the three scripts get behavior
+  tests in `tests/test_step_workspace_scripts.py`.
 
 ### Plan-time model fit — `model_tier` in `workflow.json`
 - **The plan-time half of §5 closes.** Each step can carry `model_tier`
