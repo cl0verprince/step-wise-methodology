@@ -1,6 +1,6 @@
 ---
 name: framing-the-project
-description: Use when a project or feature is still only an idea — before plan.md exists, at stepwise-delivery Phase 0, or when entering Rebuild mode on an adopted project — and the what and why must be settled with the human before any contract, scaffold, or code.
+description: Use when a project or feature is still only an idea and the what and why must be settled with the human before any contract, scaffold, or code — at stepwise-delivery Phase 0 (no plan.md yet), when entering Rebuild mode on an adopted project, or mid-project when a major new feature or scope change is proposed for a plan.md that already exists.
 ---
 
 # Framing the Project
@@ -68,6 +68,18 @@ model instead of adding a sixth file:
 **Terminal state: invoke `authoring-the-master-plan`.** Framing ends in the
 contract, never in an implementation skill — the scaffold and the code have
 their own phases behind their own gates.
+
+## Mid-project features
+A major feature proposed for a project whose `plan.md` already exists gets
+the same treatment, scaled down: the hard gate still holds (no contract
+amendment, no new step, no code until the human approves the frame), the
+questions aim at how the feature changes the Goal and Required Output, and
+the approaches carry cost and effectiveness as ever. The terminal state is
+`authoring-the-master-plan`'s **amend pass** — new steps appended (or
+inserted with a letter suffix), Required Output extended, `plan-critic`
+re-dispatched on the amendment — and the frame's decisions go straight into
+the existing `decisions.json`. A small, obvious change that doesn't move
+the contract doesn't need a frame; a feature that adds steps does.
 
 ## Red flags — STOP
 - "This is too simple to need a frame" — simple is where assumptions hide; write the short frame

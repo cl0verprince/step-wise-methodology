@@ -593,6 +593,13 @@ def test_framing_is_wired_in():
     assert "hard gate" in framing.lower(), "the no-implementation gate is missing"
     # The frame feeds the five files; it must not invent a sixth.
     assert "sixth file" in framing, "state-model discipline not stated"
+    # Framing is not only Phase 0: a mid-project feature with an existing
+    # plan.md gets framed too, or "add X" jumps straight to the contract.
+    assert "Mid-project" in framing, "mid-project features never get framed"
+    fm = _frontmatter(REPO / "skills/framing-the-project/SKILL.md")
+    assert "already exists" in fm, (
+        "the description does not trigger on projects whose plan.md exists"
+    )
 
 
 def test_tdd_iron_law_has_one_home():
