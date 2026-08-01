@@ -127,7 +127,10 @@ Stopping at the gate sets the step to `awaiting_approval` in `workflow.json`
 (inside the step's own commit — item 5). When the human clears the gate, flip
 it to `done` (and the next step to `in_progress` as it starts) in a small
 status commit at the top of the next step's work — the build commits
-themselves stay one per gated step.
+themselves stay one per gated step. (A step built by dispatched slices lands
+one commit per slice — the review ranges need them; see
+`agentic-step-execution` — with the status flip riding the step's last
+commit. The gate, not the commit count, is the invariant.)
 
 ## Red flags — STOP
 - Re-scaffolding (Phase 0–2) a project whose `plan.md` / conductor already exist — re-enter via Phase R instead

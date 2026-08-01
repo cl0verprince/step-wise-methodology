@@ -624,6 +624,73 @@ def test_tdd_iron_law_has_one_home():
     )
 
 
+def test_slice_loop_has_one_home_and_is_linked_not_inlined():
+    """The slice-execution mechanics live in one reference; SKILL.md points.
+
+    The ledger line formats and the fix-loop cap are the two grep-able
+    contracts of the loop — duplicated anywhere, they drift, and a controller
+    resuming from the stale copy re-dispatches finished work.
+    """
+    ref = REPO / "skills/agentic-step-execution/references/slice-execution-loop.md"
+    assert ref.exists(), "slice-execution-loop reference missing"
+    ref_text = ref.read_text(encoding="utf-8")
+
+    LEDGER_LINE = "Slice <N>: complete"
+    CAP_PHRASE = "Five rounds maximum"
+    assert LEDGER_LINE in ref_text and CAP_PHRASE in ref_text
+
+    for path in sorted((REPO / "skills").rglob("*.md")):
+        if path == ref:
+            continue
+        text = path.read_text(encoding="utf-8")
+        for marker in (LEDGER_LINE, CAP_PHRASE):
+            assert marker not in text, (
+                f"{path.relative_to(REPO)}: duplicates the slice loop's "
+                f"'{marker}' — one home, in the reference"
+            )
+
+    skill = (REPO / "skills/agentic-step-execution/SKILL.md").read_text("utf-8")
+    assert "references/slice-execution-loop.md" in skill, "reference not linked"
+    assert "## Fan-out mechanics" in skill, "fan-out mechanics section missing"
+    assert "superpowers" not in skill.lower(), "fan-out still deferred externally"
+
+
+def test_continuous_execution_stays_inside_the_step():
+    """The internalized loop must not import its parent's gate philosophy.
+
+    Upstream, continuous execution ran to the end of the plan. Here it runs
+    to the end of the *step*, and the human gate between steps stands — the
+    one sentence that reconciles the two doctrines has to actually be there.
+    """
+    ref = (
+        REPO / "skills/agentic-step-execution/references/slice-execution-loop.md"
+    ).read_text("utf-8")
+    assert "inside one step" in ref, "the loop's scope is not stated"
+    assert "nothing in this loop" in ref.lower() and "gate" in ref.lower(), (
+        "the loop never disclaims the approval gate"
+    )
+    assert "awaiting_approval" in ref, (
+        "the loop does not land on the canonical gate status"
+    )
+
+
+def test_fan_out_templates_carry_the_dispatch_contract():
+    """The three dispatch templates exist, defer model choice to the rubric,
+    and never carry a rubric table of their own (one rule, one home)."""
+    tdir = REPO / "skills/agentic-step-execution/templates"
+    for name in ("implementer-prompt.md", "slice-reviewer-prompt.md",
+                 "re-review-prompt.md"):
+        text = (tdir / name).read_text(encoding="utf-8")
+        assert "[MODEL" in text, f"{name}: no model placeholder"
+        assert "Model fit" in text, f"{name}: model choice not deferred to the rubric"
+        assert "| **Fast**" not in text, f"{name}: duplicates the rubric table"
+    implementer = (tdir / "implementer-prompt.md").read_text(encoding="utf-8")
+    assert "test-first-discipline" in implementer, "implementer not bound to TDD"
+    assert "secret-safe-commits" in implementer, (
+        "subagent commits are exactly the unwatched commits the scan exists for"
+    )
+
+
 def test_honest_tests_reference_is_linked_not_inlined():
     """Progressive disclosure, same pattern the casting reference is held to."""
     ref = REPO / "skills/test-first-discipline/references/writing-honest-tests.md"
