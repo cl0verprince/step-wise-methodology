@@ -82,7 +82,8 @@ handoff said "next".
 
 **Phase 4 — SIT & close.** Run the whole general conductor end-to-end and check
 the full `# Required Output` (System Integration Test). Regenerate the browser
-docs. Then `superpowers:finishing-a-development-branch`.
+docs. Then `finishing-the-branch` — the suite re-verified on this tree, the
+menu presented, and the human choosing merge, PR, or keep.
 
 ## Model policy
 Since this methodology hands work to models of different cost, be deliberate

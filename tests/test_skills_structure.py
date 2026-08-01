@@ -691,6 +691,24 @@ def test_fan_out_templates_carry_the_dispatch_contract():
     )
 
 
+def test_branch_finish_discipline():
+    """The close-out keeps its three teeth: typed discard, protection
+    awareness, and the human's hand on the release lever."""
+    skill = (REPO / "skills/finishing-the-branch/SKILL.md").read_text("utf-8")
+    assert "`discard`" in skill and "typed" in skill, (
+        "deletion is not gated on the typed literal"
+    )
+    assert "pipeline.md" in skill, (
+        "the menu is not protection-aware — option 1 would fail the push "
+        "on any project past pipeline-architect Stage D"
+    )
+    assert "decisions.json" in skill, "the integration choice is never logged"
+    assert "tag" in skill.lower(), "the release lever is not named"
+
+    delivery = (REPO / "skills/stepwise-delivery/SKILL.md").read_text("utf-8")
+    assert "finishing-the-branch" in delivery, "Phase 4 does not route to the skill"
+
+
 def test_honest_tests_reference_is_linked_not_inlined():
     """Progressive disclosure, same pattern the casting reference is held to."""
     ref = REPO / "skills/test-first-discipline/references/writing-honest-tests.md"
