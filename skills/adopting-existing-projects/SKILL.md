@@ -65,7 +65,10 @@ time, each human-approved:
   `done` steps from tags/releases), or **full retroactive reconstruction**
   from git history (real effort; offer it, don't push it).
 - **`workflow.json`** (`browser-readable-project-docs`) — seeded from the
-  chosen history representation.
+  chosen history representation. Historical steps get **no `model_tier`**: a
+  cost projection for work already finished is fiction, the same way a
+  retroactive step git history doesn't evidence is. Forward steps get one as
+  they're planned.
 - **`decisions.json`** (`browser-readable-project-docs`) — start it, even if it
   starts nearly empty. Seed it with the adoption decisions themselves (mode
   chosen and why, how history is represented, what the survey found that
@@ -89,7 +92,7 @@ time, each human-approved:
 normally, and its never-re-scaffold rule protects the structures you mapped.
 
 ## 5. Rebuild — re-engineer (double-confirmed only)
-Treat it as a new step-wise project: `superpowers:brainstorming` → a fresh
+Treat it as a new step-wise project: `framing-the-project` → a fresh
 contract (`authoring-the-master-plan`) → `stepwise-delivery` **Phases 2–4**
 on the rebuild branch (the survey already served as Phase 0's exploration;
 Phase R doesn't re-fire — you are already inside the adoption decision).

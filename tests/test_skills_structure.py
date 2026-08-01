@@ -169,10 +169,27 @@ def test_decision_trail_is_documented():
 
 
 def test_model_rubric_has_one_home():
-    """stepwise-delivery points at the rubric; it must not restate it."""
+    """The rubric table lives in exactly one skill; everyone else points at it.
+
+    Broadened from stepwise-delivery to every skill when `model_tier` gave a
+    second skill (the schema owner) a reason to talk about tiers: the moment
+    two files carry the table, they drift, and the cheaper one wins by being
+    read first.
+
+    The literal `| **Fast**` is deliberate — pipe plus bold is a table row.
+    Loosening it to `**Fast**` would false-positive on the legitimate
+    tier-vocabulary prose the schema owner now carries.
+    """
     delivery = (REPO / "skills/stepwise-delivery/SKILL.md").read_text("utf-8")
     assert "agentic-step-execution" in delivery, "no pointer to the rubric"
-    assert "| **Fast**" not in delivery, "rubric table duplicated in stepwise-delivery"
+    for skill_dir in SKILLS:
+        if skill_dir.name == "agentic-step-execution":
+            continue
+        text = (skill_dir / "SKILL.md").read_text("utf-8")
+        assert "| **Fast**" not in text, (
+            f"{skill_dir.name}: rubric table duplicated — point at "
+            "`agentic-step-execution` → Model fit instead"
+        )
 
 
 def test_no_stale_model_bans():
@@ -476,4 +493,270 @@ def test_reference_is_not_inlined_into_skill_md():
         assert label not in text, (
             f"SKILL.md inlines the reference's '{label}' field — keep it in "
             "references/, which is only read when someone is casting"
+        )
+
+
+# ------------------------------------------------- plan-time model tier (§5)
+
+def test_projection_is_not_a_downshift_license():
+    """The single most important assertion in the plan-time half.
+
+    Spec §5's plan-time design predates its own 2026-07-25 amendment, which
+    re-gated Fast on a written brief. At Phase 2 no step has a `design.md`, so
+    a recorded `"fast"` cannot mean the brief test passed — but a reader who
+    finds one in `workflow.json` will cite it as permission unless both the
+    schema owner and the orchestrator say otherwise in words.
+
+    Without this, the field silently re-legalises what stepwise-delivery
+    already red-flags.
+    """
+    owner = (REPO / "skills/browser-readable-project-docs/SKILL.md").read_text("utf-8")
+    delivery = (REPO / "skills/stepwise-delivery/SKILL.md").read_text("utf-8")
+    for path, text in (("schema owner", owner), ("stepwise-delivery", delivery)):
+        low = text.lower()
+        assert "model_tier" in text, f"{path}: never mentions model_tier"
+        assert "licence to downshift" in low or "license to downshift" in low, (
+            f"{path}: does not say a recorded tier is not a licence to downshift"
+        )
+    assert "budget projection" in owner.lower(), (
+        "schema owner does not frame model_tier as a projection"
+    )
+    assert "brief test" in delivery.lower(), (
+        "stepwise-delivery does not say what actually decides the tier"
+    )
+
+
+def test_gate_report_names_the_next_steps_tier():
+    """Step N's gate is *after* step N is built, so its own tier there is a
+    post-mortem. The actionable content is step N+1's — the gate is the last
+    stop before it starts."""
+    delivery = (REPO / "skills/stepwise-delivery/SKILL.md").read_text("utf-8")
+    start = delivery.index("## The approval gate")
+    end = delivery.find("\n## ", start + 1)
+    gate = delivery[start:end if end != -1 else len(delivery)]
+    assert "tier" in gate.lower(), "the gate report never mentions the planned tier"
+    assert "/model" in gate, "the gate report gives the human no way to act on it"
+
+
+def test_plan_md_never_carries_model_tier():
+    """Execution posture belongs to workflow.json; plan.md is the contract.
+
+    The same rule that keeps status out of plan.md — spec:181 is explicit that
+    the tier is recorded in workflow.json and never in the contract.
+    """
+    for rel in ("skills/authoring-the-master-plan/SKILL.md",
+                "skills/authoring-the-master-plan/templates/plan.md"):
+        text = (REPO / rel).read_text("utf-8")
+        assert "model_tier" not in text, f"{rel}: the contract carries execution posture"
+    skill = (REPO / "skills/authoring-the-master-plan/SKILL.md").read_text("utf-8")
+    assert "Status never lives here" in skill, (
+        "the rule that keeps posture out of plan.md was removed"
+    )
+
+
+def test_model_tier_vocabulary_is_consistent():
+    """The three tier tokens agree between the renderer and the schema owner."""
+    render = (REPO / "skills/browser-readable-project-docs/scripts/render_docs.py").read_text("utf-8")
+    for tier in ("frontier", "mid", "fast"):
+        assert f'"{tier}"' in render, f"render_docs.py missing tier {tier}"
+    owner = (REPO / "skills/browser-readable-project-docs/SKILL.md").read_text("utf-8")
+    for tier in ("frontier", "mid", "fast"):
+        assert tier in owner, f"schema owner does not document tier {tier}"
+
+
+def test_adopted_projects_get_no_retroactive_tier():
+    """A tier for work already done is fiction — the projection is a forecast."""
+    adopt = (REPO / "skills/adopting-existing-projects/SKILL.md").read_text("utf-8")
+    assert "model_tier" in adopt, "Adopt mode says nothing about the tier field"
+
+
+# ------------------------------------------- internalized methodology skills
+
+def test_framing_is_wired_in():
+    """Phase 0 and Rebuild both route to the in-house framing skill, and the
+    skill itself terminates in the contract, never in implementation.
+
+    The terminal-state pin matters because the observed failure mode (upstream,
+    in the skill this one adapts) was agents jumping from an approved design
+    straight to an implementation skill.
+    """
+    framing = (REPO / "skills/framing-the-project/SKILL.md").read_text("utf-8")
+    delivery = (REPO / "skills/stepwise-delivery/SKILL.md").read_text("utf-8")
+    adopt = (REPO / "skills/adopting-existing-projects/SKILL.md").read_text("utf-8")
+
+    assert "framing-the-project" in delivery, "Phase 0 does not route to the skill"
+    assert "framing-the-project" in adopt, "Rebuild mode does not route to the skill"
+
+    assert "authoring-the-master-plan" in framing, "no terminal state"
+    assert "Terminal state" in framing, "terminal state not stated as a rule"
+    assert "decisions.json" in framing, "the frame's decisions never reach the why-log"
+    assert "hard gate" in framing.lower(), "the no-implementation gate is missing"
+    # The frame feeds the five files; it must not invent a sixth.
+    assert "sixth file" in framing, "state-model discipline not stated"
+    # Framing is not only Phase 0: a mid-project feature with an existing
+    # plan.md gets framed too, or "add X" jumps straight to the contract.
+    assert "Mid-project" in framing, "mid-project features never get framed"
+    fm = _frontmatter(REPO / "skills/framing-the-project/SKILL.md")
+    assert "already exists" in fm, (
+        "the description does not trigger on projects whose plan.md exists"
+    )
+
+
+def test_tdd_iron_law_has_one_home():
+    """The Iron Law lives in test-first-discipline; everyone else points at it.
+
+    Same shape as the model-rubric one-home rule: the moment two files carry
+    the law, they drift, and the softer copy wins by being read first.
+    """
+    IRON_LAW = "NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST"
+    homes = [
+        d.name for d in SKILLS
+        if IRON_LAW in (d / "SKILL.md").read_text(encoding="utf-8")
+    ]
+    assert homes == ["test-first-discipline"], (
+        f"Iron Law homes: {homes} — expected exactly test-first-discipline"
+    )
+
+    delivery = (REPO / "skills/stepwise-delivery/SKILL.md").read_text("utf-8")
+    pipeline = (REPO / "skills/pipeline-architect/SKILL.md").read_text("utf-8")
+    assert "test-first-discipline" in delivery, "Phase 3 does not point at the skill"
+    assert "test-first-discipline" in pipeline, "the unit-test gate row lost its pointer"
+
+    tdd = (REPO / "skills/test-first-discipline/SKILL.md").read_text("utf-8")
+    # The two moves that make the skill fit the methodology, not just restate TDD:
+    assert "UAT" in tdd, "the UAT-is-not-a-substitute boundary is missing"
+    assert "characterization" in tdd.lower(), (
+        "the adopted-project golden-master exception is missing — without it "
+        "the Iron Law contradicts adopting-existing-projects' safety net"
+    )
+
+
+def test_slice_loop_has_one_home_and_is_linked_not_inlined():
+    """The slice-execution mechanics live in one reference; SKILL.md points.
+
+    The ledger line formats and the fix-loop cap are the two grep-able
+    contracts of the loop — duplicated anywhere, they drift, and a controller
+    resuming from the stale copy re-dispatches finished work.
+    """
+    ref = REPO / "skills/agentic-step-execution/references/slice-execution-loop.md"
+    assert ref.exists(), "slice-execution-loop reference missing"
+    ref_text = ref.read_text(encoding="utf-8")
+
+    LEDGER_LINE = "Slice <N>: complete"
+    CAP_PHRASE = "Five rounds maximum"
+    assert LEDGER_LINE in ref_text and CAP_PHRASE in ref_text
+
+    for path in sorted((REPO / "skills").rglob("*.md")):
+        if path == ref:
+            continue
+        text = path.read_text(encoding="utf-8")
+        for marker in (LEDGER_LINE, CAP_PHRASE):
+            assert marker not in text, (
+                f"{path.relative_to(REPO)}: duplicates the slice loop's "
+                f"'{marker}' — one home, in the reference"
+            )
+
+    skill = (REPO / "skills/agentic-step-execution/SKILL.md").read_text("utf-8")
+    assert "references/slice-execution-loop.md" in skill, "reference not linked"
+    assert "## Fan-out mechanics" in skill, "fan-out mechanics section missing"
+    assert "superpowers" not in skill.lower(), "fan-out still deferred externally"
+
+
+def test_continuous_execution_stays_inside_the_step():
+    """The internalized loop must not import its parent's gate philosophy.
+
+    Upstream, continuous execution ran to the end of the plan. Here it runs
+    to the end of the *step*, and the human gate between steps stands — the
+    one sentence that reconciles the two doctrines has to actually be there.
+    """
+    ref = (
+        REPO / "skills/agentic-step-execution/references/slice-execution-loop.md"
+    ).read_text("utf-8")
+    assert "inside one step" in ref, "the loop's scope is not stated"
+    assert "nothing in this loop" in ref.lower() and "gate" in ref.lower(), (
+        "the loop never disclaims the approval gate"
+    )
+    assert "awaiting_approval" in ref, (
+        "the loop does not land on the canonical gate status"
+    )
+
+
+def test_fan_out_templates_carry_the_dispatch_contract():
+    """The three dispatch templates exist, defer model choice to the rubric,
+    and never carry a rubric table of their own (one rule, one home)."""
+    tdir = REPO / "skills/agentic-step-execution/templates"
+    for name in ("implementer-prompt.md", "slice-reviewer-prompt.md",
+                 "re-review-prompt.md"):
+        text = (tdir / name).read_text(encoding="utf-8")
+        assert "[MODEL" in text, f"{name}: no model placeholder"
+        assert "Model fit" in text, f"{name}: model choice not deferred to the rubric"
+        assert "| **Fast**" not in text, f"{name}: duplicates the rubric table"
+    implementer = (tdir / "implementer-prompt.md").read_text(encoding="utf-8")
+    assert "test-first-discipline" in implementer, "implementer not bound to TDD"
+    assert "secret-safe-commits" in implementer, (
+        "subagent commits are exactly the unwatched commits the scan exists for"
+    )
+
+
+def test_branch_finish_discipline():
+    """The close-out keeps its three teeth: typed discard, protection
+    awareness, and the human's hand on the release lever."""
+    skill = (REPO / "skills/finishing-the-branch/SKILL.md").read_text("utf-8")
+    assert "`discard`" in skill and "typed" in skill, (
+        "deletion is not gated on the typed literal"
+    )
+    assert "pipeline.md" in skill, (
+        "the menu is not protection-aware — option 1 would fail the push "
+        "on any project past pipeline-architect Stage D"
+    )
+    assert "decisions.json" in skill, "the integration choice is never logged"
+    assert "tag" in skill.lower(), "the release lever is not named"
+
+    delivery = (REPO / "skills/stepwise-delivery/SKILL.md").read_text("utf-8")
+    assert "finishing-the-branch" in delivery, "Phase 4 does not route to the skill"
+
+
+def test_no_superpowers_dependency():
+    """The shipped surface never invokes a superpowers skill.
+
+    v0.8.0 internalized the five composed skills; a `superpowers:` reference
+    creeping back in would silently reintroduce the dependency — and the
+    doctrine clashes (two state models, two gate philosophies) that came
+    with it. `docs/` is deliberately out of scope: it is the repo's own
+    build history, which legitimately names the tools that built it. A
+    colon-less mention (the README's attribution) is fine; an invocation
+    is not.
+    """
+    shipped = [
+        *sorted((REPO / "skills").rglob("*.md")),
+        *sorted((REPO / "skills").rglob("*.py")),
+        *sorted((REPO / "agents").glob("*.md")),
+        *sorted((REPO / "hooks").glob("*")),
+        REPO / "README.md",
+    ]
+    for path in shipped:
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8").lower()
+        assert "superpowers:" not in text, (
+            f"{path.relative_to(REPO)}: invokes a superpowers skill — "
+            "the methodology is self-contained as of 0.8.0"
+        )
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    assert "Recommended companion" not in readme, (
+        "README still recommends installing superpowers"
+    )
+    assert "Self-contained" in readme, "README does not state the independence"
+
+
+def test_honest_tests_reference_is_linked_not_inlined():
+    """Progressive disclosure, same pattern the casting reference is held to."""
+    ref = REPO / "skills/test-first-discipline/references/writing-honest-tests.md"
+    assert ref.exists(), "writing-honest-tests reference missing"
+    skill = (REPO / "skills/test-first-discipline/SKILL.md").read_text("utf-8")
+    assert "references/writing-honest-tests.md" in skill, "reference not linked"
+    for label in ("mutation check", "Mirror real data"):
+        assert label.lower() not in skill.lower(), (
+            f"SKILL.md inlines the reference's '{label}' material — keep it in "
+            "references/, read when someone is writing tests"
         )

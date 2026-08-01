@@ -6,9 +6,33 @@ description: Use when building a step with subagents or parallel workflows — t
 # Agentic Step Execution
 
 ## Overview
-A step can be built by subagents — several independent slices in parallel, a dedicated reviewer, a scripted workflow. This skill sets **where the agentic pieces live, which model tier each assignment gets, and who approves**, and defers the fan-out mechanics to superpowers.
+A step can be built by subagents — several independent slices in parallel, a dedicated reviewer, a scripted workflow. This skill sets **where the agentic pieces live, which model tier each assignment gets, and who approves** — and carries the fan-out mechanics itself.
 
-**REQUIRED SUB-SKILLS:** use `superpowers:dispatching-parallel-agents` (fan-out mechanics) and `superpowers:subagent-driven-development` (agent-built tasks). Agents already recognize when slices are independent — this skill is about consistency, cost, and the gate, not re-teaching parallelism.
+## Fan-out mechanics
+Subagents never inherit your session's context — you construct exactly what
+each needs, which is also what keeps your own context free for coordination.
+
+- **One agent per independent problem domain.** Fan out only slices that can
+  be understood and built without each other; anything with a real dependency
+  stays sequential. Don't fan out related failures (fixing one may fix the
+  others), exploratory debugging (you don't know what's broken yet), or
+  anything sharing files or state.
+- **All dispatches in one message run in parallel**; one per message runs
+  sequentially. Parallel is for independent investigation and read-only
+  work — never dispatch parallel *implementers* into one working tree (the
+  slice loop below runs implementers one at a time).
+- **Every dispatch names four things:** scope (one domain, never "fix all
+  the tests"), context (the agent starts blank — paste the error, name the
+  files), constraints (what it must not touch), and output shape (what comes
+  back). Each missing item is its own observed failure: lost agents, wrong
+  guesses, drive-by refactors, unusable returns.
+- **After they return:** read each summary, check the changes don't
+  conflict, run the full suite, spot-check — agents make systematic errors.
+
+Building a step out of dispatched slices — the workspace, briefs, ledger,
+reviews, and the bounded fix loop — is
+`references/slice-execution-loop.md`. Read it when you are actually about to
+dispatch an implementer, not before.
 
 ## Where reusable agentic pieces live
 Agents readily invent ad-hoc, non-loadable locations for a role they will reuse (observed: `roles/uat-runner.md`, a bare `uat-runner.md` — never the loadable one). Standardize:
@@ -58,6 +82,23 @@ extractors, frontier judge. Never a uniform fleet chosen by habit.
 
 **Effort dial.** Low effort for mechanical stages; high/xhigh only for the
 hardest verify and judge stages.
+
+**Turn count beats token price.** The cheapest models routinely take 2–3×
+the turns on multi-step work — costing more overall, not less. Mid is the
+floor for reviewers and for implementers working from prose; when the brief
+contains the complete code to write, the work is transcription plus testing
+and Fast earns it. A fix loop that survives three rounds resumes **one tier
+up** — the implementer can't see its own problem, and fresh eyes plus a
+capability bump is one move. Scoped re-reviews of small fix diffs take
+cheap-to-mid.
+
+**Two halves, one rubric.** This table is applied twice. At **plan time**
+`stepwise-delivery` records a per-step projection as `model_tier` in
+`workflow.json` — a budget forecast the human sees at the Phase 2 approval,
+never a licence to downshift, since no `design.md` exists yet for the brief
+test to pass. At **dispatch time** it picks tier *and* effort per subagent,
+which may differ from the step's projection: one step can fan out to several
+dispatches at different tiers.
 
 **Guardrails.** Recommend tiers, not just names. When uncertain, **omit the
 model override and inherit the session model** — that's what the dispatch tools

@@ -32,6 +32,15 @@ STATUS_COLORS = {
     "pending": ("#57606a", "#424a53"),
 }
 
+# Plan-time model tiers, in cost order. The literals live here so the schema's
+# vocabulary is greppable from the renderer, the way STATUS_COLORS is.
+TIER_ORDER = ("frontier", "mid", "fast")
+UNSET_TIER = "unset"
+
+_WORKFLOW_CSS = """
+  .posture { margin: 1.25rem 0 0; opacity: .85; font-size: .9rem; }
+"""
+
 _PAGE_CSS = """
   :root { color-scheme: light dark; }
   * { box-sizing: border-box; }
@@ -130,15 +139,31 @@ def render_workflow(steps: list) -> str:
         "</marker></defs>",
     ]
     x = 20
+    posture = {}
     for i, step in enumerate(steps):
         name = html.escape(str(step.get("name", "")))
         status = step.get("status", "pending")
         fill, border = STATUS_COLORS.get(status, STATUS_COLORS["pending"])
         y = gap + i * (box_h + gap)
-        parts.append(
+
+        # Plan-time budget projection. Counted for the posture line, and shown
+        # as a native SVG tooltip -- neither touches the box geometry, so a
+        # tier-less project's page stays byte-for-byte what it always was.
+        raw_tier = step.get("model_tier")
+        tier = str(raw_tier).strip() if isinstance(raw_tier, str) else ""
+        posture[tier or UNSET_TIER] = posture.get(tier or UNSET_TIER, 0) + 1
+        rect = (
             f'<rect x="{x}" y="{y}" width="{box_w}" height="{box_h}" rx="10" '
-            f'fill="{fill}" stroke="{border}" stroke-width="1.5"/>'
+            f'fill="{fill}" stroke="{border}" stroke-width="1.5"'
         )
+        if tier:
+            why = step.get("model_tier_why")
+            tip = f"{name} — {html.escape(tier)}"
+            if isinstance(why, str) and why.strip():
+                tip += f" · {html.escape(why.strip())}"
+            parts.append(f"{rect}><title>{tip}</title></rect>")
+        else:
+            parts.append(f"{rect}/>")
         parts.append(
             f'<text x="{x + box_w / 2}" y="{y + box_h / 2 + 5}" fill="#fff" '
             f'font-family="system-ui,sans-serif" font-size="16" font-weight="600" '
@@ -151,7 +176,23 @@ def render_workflow(steps: list) -> str:
                 'stroke="#8b949e" stroke-width="2" marker-end="url(#arrow)"/>'
             )
     parts.append("</svg>")
-    return _page("Workflow — step flow", "".join(parts))
+
+    # Only when at least one step carries a tier, so an untiered project's
+    # page is unchanged. Unknown values are shown as themselves, never folded
+    # into "unset" -- this count is the field's only validation.
+    body = "".join(parts)
+    if not posture.keys() - {UNSET_TIER}:
+        # No step carries a tier: emit exactly what this script always emitted,
+        # stylesheet included. Every project that vendored an older copy renders
+        # this path forever, and it must not drift from them.
+        return _page("Workflow — step flow", body)
+
+    order = [*TIER_ORDER, *sorted(posture.keys() - set(TIER_ORDER) - {UNSET_TIER})]
+    counts = [f"{posture[t]} {html.escape(t)}" for t in order if t in posture]
+    if UNSET_TIER in posture:
+        counts.append(f"{posture[UNSET_TIER]} {UNSET_TIER}")
+    body += '<p class="posture">Planned model posture: ' + " · ".join(counts) + "</p>"
+    return _page("Workflow — step flow", body, _WORKFLOW_CSS)
 
 
 def _load(path: Path, default):

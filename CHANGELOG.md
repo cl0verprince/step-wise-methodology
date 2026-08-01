@@ -1,6 +1,125 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
+
+### Self-contained: the superpowers dependency is internalized
+The plugin no longer requires (or references) the superpowers plugin. The
+five skills it used to compose are adapted in-house, rewritten around the
+five-file state model — with attribution: the originals are from Jesse
+Vincent's MIT-licensed [superpowers](https://github.com/obra/superpowers)
+plugin (v6.2.0). Both plugins remain fully compatible side by side; each
+step-wise skill is now invoked by its own name, so nothing double-triggers.
+
+- **`framing-the-project`** (from `superpowers:brainstorming`) — the Phase 0
+  hard gate, one-question-at-a-time, scope-check-before-detail, and 2–3
+  approaches each carrying **cost and effectiveness**. Adapted: the terminal
+  state is `authoring-the-master-plan` (not a plan-writing skill of its
+  own), and the frame lands in the state model — Goal/Required Output feed
+  `plan.md`, the chosen approach and its ruled-out alternatives become
+  `decisions.json`'s first binding entries. Dropped: the visual companion,
+  the mandatory spec file (Phase 0 often predates the repo; commits start at
+  Phase 2 behind `secret-safe-commits`).
+- **`test-first-discipline`** (from `superpowers:test-driven-development`) —
+  the Iron Law, delete-it-and-start-over, mandatory verify-RED/verify-GREEN,
+  and the rationalization table, kept nearly whole because discipline skills
+  work by prohibition. Added: UAT is acceptance and never a TDD substitute,
+  and adopted projects' characterization tests are the one named exception.
+  `references/writing-honest-tests.md` carries the test-quality half.
+- **`agentic-step-execution`** absorbs the fan-out mechanics (from
+  `superpowers:subagent-driven-development` and
+  `superpowers:dispatching-parallel-agents`) instead of deferring to them.
+  SKILL.md gains the fan-out rules and the turn-count-beats-token-price
+  economics inside the existing Model fit rubric — one home, still.
+  `references/slice-execution-loop.md` holds the controller loop, adapted to
+  the state model: the workspace is per-**step** (`.stepwise/<step>/`,
+  self-ignoring), the ledger tracks **slices** while `workflow.json` stays
+  the canonical step status, briefs are cut from the step's `design.md`
+  (never `plan.md`, which stays the contract), and the doctrine clash is
+  resolved in one sentence — execution is continuous *across slices*, the
+  human gate *between steps* stands, and nothing in the loop clears it.
+  Kept intact because they were the point: report-file indirection,
+  BASE-never-`HEAD~1`, the two-verdict review, the anti-pre-judging rule,
+  the five-round fix loop with its breaker, park-with-ruling, and the
+  no-silent-discards ledger. The three scripts are ported to stdlib-only
+  Python and behavior-tested. Slice implementers commit per slice (review
+  ranges need real commits); `stepwise-delivery`'s gate section now states
+  the reconciliation — the gate, not the commit count, is the invariant.
+- **`finishing-the-branch`** (from
+  `superpowers:finishing-a-development-branch`) — suite-green-on-this-tree
+  first, the exact three-option menu, discard only via the typed literal
+  `discard`, provenance-based cleanup. Adapted: the menu is
+  **protection-aware** (reads `pipeline.md`; a protected base drops the
+  local-merge option instead of failing the push), the integration choice
+  is logged to `decisions.json`, and the release tag stays the human's
+  lever per `pipeline-architect`.
+- **The session bootstrap, scaled to the house doctrine.** Superpowers'
+  routing came from an unconditional SessionStart dump of its
+  using-superpowers skill into every session. The internalized version is
+  one gated suggestion: a **greenfield** directory (no visible content
+  beyond a README/LICENSE — a fresh `git init` still counts) gets a
+  one-line nudge routing "build X" to `stepwise-delivery` / Phase 0
+  framing. Established non-step-wise projects keep total silence, step-wise
+  projects already get the Phase R state restore, and the
+  `startup|resume|clear|compact` matcher means the nudge survives
+  compaction — the part of the superpowers mechanism actually worth
+  keeping.
+- Not internalized, deliberately: `writing-plans`/`executing-plans`
+  (redundant with `authoring-the-master-plan` + per-step `design.md` + the
+  slice loop) and the visual companion (orthogonal to the methodology).
+- `test_no_superpowers_dependency` pins the independence; the new skills'
+  own invariants (Iron Law one home, ledger formats one home, the loop's
+  gate disclaimer, the typed-discard literal) are each pinned in
+  `tests/test_skills_structure.py`, and the three scripts get behavior
+  tests in `tests/test_step_workspace_scripts.py`.
+
+### Plan-time model fit — `model_tier` in `workflow.json`
+- **The plan-time half of §5 closes.** Each step can carry `model_tier`
+  (`frontier` | `mid` | `fast`) and `model_tier_why`. Both optional and flat,
+  following `decisions.json`'s `by` / `alternatives` precedent — every reader
+  stays a one-line `.get()` and the file stays hand-editable. **Absent means
+  no recommendation was recorded, so inherit the session model** — the
+  back-compat default is also the correct one. No `fable` value: Fable is a
+  cost-gated member of Frontier, and a step needing that ceiling says so in
+  the *why*. No effort field either — effort is per-dispatch, and one step can
+  fan out to several dispatches at different efforts.
+- **A recorded tier is a budget projection, never a licence to downshift.**
+  §5's plan-time design predates its own 2026-07-25 amendment, which re-gated
+  Fast on a written brief — and at Phase 2 no step has a `design.md`, so the
+  brief test cannot have passed. Left implicit, the field would have
+  re-legalised exactly what `stepwise-delivery` red-flags. The brief test
+  decides at step start; `test_projection_is_not_a_downshift_license` holds
+  both the schema owner and the orchestrator to saying so.
+- **Surfaced where it's actionable.** The whole ladder at the Phase 2 approval
+  (cost posture before it's spent), and at each gate the **next** step's tier
+  with its why. The spec said "at the step-approval gate", but step N's gate
+  comes *after* step N is built — its own tier there is a post-mortem. The gate
+  is the last stop before step N+1 starts, which is the only moment the hint
+  can change anything.
+- **Divergence policy**, which the spec left silent: the projection stays
+  immutable through the step, the difference is stated at the gate, and it's
+  folded into `decisions.json` when a future session would be worse off not
+  knowing. Overwriting the projection with the actual was rejected — it
+  destroys the plan/actual distinction, the same error as putting status in
+  `plan.md`.
+- **`workflow.html`** gains a native SVG tooltip per step and a "Planned model
+  posture" summary line. Both are zero-geometry: the 300×54 box is untouched,
+  and a project with no tiers renders **byte-identically** to the old script —
+  verified by diffing the two renderers, not just asserted. That matters
+  because `render_docs.py` is *copied* into each project, so every existing
+  step-wise project has a frozen renderer that will never learn this field.
+  Degradation is correct, but it makes the chat gate report the only surface
+  that works everywhere — and it relocates the cost the spec put on "a schema
+  change": adding an optional key is trivial, the vendored copies are not.
+- Unknown tier values render as themselves and are never folded into `unset` —
+  the deliberate opposite of unknown *statuses*, which fall back to `pending`.
+  The count is this field's only validation, and silent normalisation is how a
+  field stops being trustworthy.
+- Adopted projects get **no retroactive tier** on historical steps: a cost
+  projection for finished work is fiction.
+- Back-compat proven before the field was written anywhere — pins on the
+  context-meter, the SessionStart hook (a deliberate non-change; that context
+  is spent every session and stays terse) and the renderer's extra-key
+  tolerance all landed green first.
 
 ### Model fit, agent casting, and a SessionStart hook
 - **Model-fit rubric** (`agentic-step-execution`) — one table, tiers named by

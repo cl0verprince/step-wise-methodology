@@ -104,3 +104,82 @@ def test_cli_is_deterministic(tmp_path):
                 (tmp_path / "workflow.html").read_bytes())
 
     assert render() == render(), "same data must produce identical pages"
+
+
+def test_renderer_ignores_unknown_step_keys():
+    """Back-compat pin: an extra key on a step must not change the diagram.
+
+    Written before `model_tier` rendering exists, so the *absence* path is
+    proven first — this is the behavior every already-vendored copy of
+    render_docs.py will keep having forever.
+    """
+    plain = render_docs.render_workflow([{"name": "s0", "status": "done"}])
+    extra = render_docs.render_workflow(
+        [{"name": "s0", "status": "done", "some_future_key": "x"}]
+    )
+    assert plain == extra
+
+
+def test_model_tier_renders_posture_summary():
+    """The whole-project cost posture — what the plan-time half is for."""
+    page = render_docs.render_workflow([
+        {"name": "s0", "status": "done", "model_tier": "frontier"},
+        {"name": "s1", "status": "pending", "model_tier": "fast"},
+        {"name": "s2", "status": "pending", "model_tier": "fast"},
+        {"name": "s3", "status": "pending"},
+    ])
+    assert "Planned model posture" in page
+    assert "1 frontier" in page and "2 fast" in page and "1 unset" in page
+
+
+def test_model_tier_why_lands_in_the_title_tooltip():
+    page = render_docs.render_workflow([
+        {"name": "s0", "status": "done", "model_tier": "mid",
+         "model_tier_why": "scaffold against templates"},
+    ])
+    # One <title> is the document's own; the tooltip is the second.
+    assert page.count("<title>") == 2
+    assert "scaffold against templates" in page
+
+
+def test_unknown_model_tier_is_surfaced_literally():
+    """Deliberate asymmetry with unknown *statuses*, which fall back to pending.
+
+    A typo must not be silently folded into `unset` — the count is the only
+    validation this field has, and silent normalisation is how a field stops
+    being trustworthy.
+    """
+    page = render_docs.render_workflow([{"name": "s", "status": "done",
+                                         "model_tier": "frontiar"}])
+    assert "frontiar" in page
+    assert "unset" not in page
+
+
+def test_model_tier_fields_are_escaped():
+    page = render_docs.render_workflow([
+        {"name": "s", "status": "done", "model_tier": "<script>",
+         "model_tier_why": "<img src=x onerror=alert(1)>"},
+    ])
+    assert "<script>" not in page
+    assert "<img src=x" not in page
+    assert "&lt;script&gt;" in page
+
+
+def test_non_string_model_tier_never_crashes():
+    for junk in ({"a": 1}, 3, [], None, True):
+        render_docs.render_workflow([{"name": "s", "status": "done",
+                                      "model_tier": junk}])
+
+
+def test_tierless_workflow_is_byte_identical_to_the_old_output():
+    """Every already-vendored copy of this script renders the tier-less page;
+    the new one must match it exactly, or existing projects see churn."""
+    steps = [{"name": "s0", "status": "done"}, {"name": "s1", "status": "pending"}]
+    page = render_docs.render_workflow(steps)
+    # `posture` must be absent from the *whole document*, not just the body:
+    # injecting the stylesheet unconditionally is how the first attempt at this
+    # broke byte-identity while still passing a body-only assertion.
+    assert "posture" not in page
+    # Only the document's own <title>: no tooltips, so no <rect> was reopened.
+    assert page.count("<title>") == 1
+    assert "</rect>" not in page, "rects stay self-closing when no tier is present"

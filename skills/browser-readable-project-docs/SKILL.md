@@ -20,11 +20,26 @@ Two offline, self-contained HTML pages let a human **double-click and read** the
      "by": "human", "alternatives": "what was ruled out"}]
    // workflow.json
    {"steps": [{"name": "step0_setup", "status": "done"},
-              {"name": "step1_cli",   "status": "in_progress"}]}
+              {"name": "step1_cli",   "status": "in_progress",
+               "model_tier": "fast",
+               "model_tier_why": "projected: design.md + a command-checkable UAT"}]}
    ```
    `status` is `done` | `in_progress` | `awaiting_approval` | `pending`
    (`awaiting_approval` = built, UAT green, stopped at the human gate).
    Convert relative dates ("today") to absolute.
+
+   **`model_tier` is a budget projection, never a licence to downshift.** It
+   records what a step is *expected* to cost so the human sees the posture at
+   the Phase 2 approval, before it is spent. It cannot be permission, because
+   at plan time no step has a `design.md` yet — so the brief test cannot have
+   passed. The brief test decides at step start, against the spec that exists
+   by then; a recorded `"fast"` that the brief doesn't support runs a tier up
+   and the divergence is stated at the gate. Values are `frontier` | `mid` |
+   `fast`, and `model_tier_why` carries the reasoning. Both optional —
+   **absent means no recommendation was recorded, so inherit the session
+   model**, which is the right default anyway. What the tiers *mean* is
+   `agentic-step-execution` → *Model fit*: one table, one home, not restated
+   here.
 
    **`decisions.json` holds two kinds of decision, and they don't carry the
    same authority.** `by` names the decider: `"human"` (or absent — every
