@@ -99,6 +99,57 @@ def test_incremental_append_and_torn_line(env):
     assert "5 turns" in out
 
 
+def usage_line(msg_id, inp, cc, cr, out, minute=1):
+    return jline(type="assistant", timestamp=ts(minute), message={
+        "role": "assistant", "id": msg_id,
+        "usage": {"input_tokens": inp, "cache_creation_input_tokens": cc,
+                  "cache_read_input_tokens": cr, "output_tokens": out},
+    })
+
+
+def test_token_total_sums_all_usage_fields(env):
+    t = env / "tok.jsonl"
+    t.write_text("\n".join([
+        jline(type="user", timestamp=ts(0), message={"role": "user", "content": "hi"}),
+        usage_line("msg_a", 1_000, 2_000, 100_000, 500, 1),
+        usage_line("msg_b", 2_000, 0, 200_000, 1_500, 2),
+    ]) + "\n", encoding="utf-8")
+    out = run(payload_for(t, session="tok"))
+    # 103,500 + 203,500 hand-summed — the window gauge stays untouched.
+    assert "Σ 307k" in out
+    assert out.startswith("🟢 10% (98k/1.0M)")
+
+
+def test_token_total_dedupes_multiblock_and_accumulates(env):
+    t = env / "tok2.jsonl"
+    t.write_text("\n".join([
+        jline(type="user", timestamp=ts(0), message={"role": "user", "content": "hi"}),
+        # One API call written as two lines (text + tool_use): same message id,
+        # same usage repeated — must count once.
+        usage_line("msg_a", 10_000, 0, 0, 2_000, 1),
+        usage_line("msg_a", 10_000, 0, 0, 2_000, 1),
+    ]) + "\n", encoding="utf-8")
+    out = run(payload_for(t, session="tok2"))
+    assert "Σ 12k" in out
+
+    # A later tick sees only the appended call — dedupe survives the offset.
+    with t.open("a", encoding="utf-8") as fh:
+        fh.write(usage_line("msg_b", 20_000, 0, 0, 3_000, 2) + "\n")
+    out = run(payload_for(t, session="tok2"))
+    assert "Σ 35k" in out
+
+
+def test_token_total_hidden_on_request(env):
+    t = env / "tok3.jsonl"
+    t.write_text(usage_line("msg_a", 10_000, 0, 0, 2_000) + "\n", encoding="utf-8")
+    p = payload_for(t, session="tok3")
+    out = run_env(p, {
+        "CLAUDE_CONTEXT_METER_DIR": str(env / "state"),
+        "CLAUDE_CONTEXT_METER_HIDE": "tokens",
+    })
+    assert "Σ" not in out
+
+
 def test_missing_transcript_is_graceful(env):
     out = run(payload_for(env / "nope.jsonl"))
     assert out.startswith("🟢 10% (")

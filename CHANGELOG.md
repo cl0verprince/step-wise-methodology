@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Context meter: total tokens burned (`Σ`)
+- New status-line segment `Σ 3.4M` — the session's cumulative token burn:
+  input + cache creation + cache reads + output, summed over every API call
+  in the transcript and deduplicated per assistant message id (Claude Code
+  writes a multi-block response as several lines repeating the same usage).
+  Distinct from the window gauge, which drops at compaction; Σ only grows.
+- Rides the existing incremental transcript tally (one regex pass, only on
+  assistant lines carrying a usage block), so idle ticks stay O(new bytes).
+  Hide with `tokens` in `CLAUDE_CONTEXT_METER_HIDE`. State files written by
+  older meters are upgraded in place. As with every meter feature, the
+  vendored-copy caveat applies: projects that already copied
+  `context_meter.py` keep their frozen renderer until it is re-copied.
+
 ## 0.8.0
 
 ### Self-contained: the superpowers dependency is internalized

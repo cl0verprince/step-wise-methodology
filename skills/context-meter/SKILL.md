@@ -10,7 +10,7 @@ A **status-line script** that turns Claude Code's per-turn data into one
 glanceable line:
 
 ```
-🟡 71% (142k/200k) · red ~35m · opus · main · step 3/7 · 23 turns · 1h42m · $0.42 · $0.25/h ↺1
+🟡 71% (142k/200k) · red ~35m · opus · main · step 3/7 · 23 turns · 1h42m · Σ 3.4M · $0.42 · $0.25/h ↺1
 ```
 
 - **Traffic light** — 🟢 under 60%, 🟡 60–85%, 🔴 at/above 85% of the window.
@@ -32,11 +32,16 @@ glanceable line:
 - **`23 turns · 1h42m`** — how many exchanges (real user prompts — tool
   results and meta entries don't count) the session has had, and how long it
   has been running.
+- **`Σ 3.4M`** — total tokens burned this session: input + cache creation +
+  cache reads + output, summed over every API call in the transcript
+  (deduplicated per assistant message). Distinct from the gauge on the left,
+  which is the *window* and drops at compaction — Σ only ever grows.
 - **`$0.42 · $0.25/h`** — session cost and its burn rate (shown once the
   session is ≥ 10 minutes old), when Claude Code sends a `cost` block.
 - **Hiding segments** — set `CLAUDE_CONTEXT_METER_HIDE` to a comma-separated
-  list from: `model`, `branch`, `step`, `turns`, `duration`, `cost`, `burn`,
-  `compactions`. The context gauge, trajectory, and handoff cue always show.
+  list from: `model`, `branch`, `step`, `turns`, `duration`, `tokens`,
+  `cost`, `burn`, `compactions`. The context gauge, trajectory, and handoff
+  cue always show.
 - **`↺1`** — how many context compactions have been detected (explains a
   percentage that suddenly dropped).
 - **The red line learns.** When a compaction is observed below the assumed
